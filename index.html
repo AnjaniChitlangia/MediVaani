@@ -12,7 +12,7 @@
 </section>
 <section id="upload" data-page hidden><div class="section-head"><div><h2>Upload a prescription</h2><p class="sub">Open a photo or PDF and keep the original visible as you review it.</p></div></div><div class="panel"><p class="notice">The file stays in this browser session. This prototype previews files. The care plan uses a separate fictional example.</p><div class="drop"><label for="rx"><strong>Choose a prescription file</strong></label><br><input id="rx" type="file" accept="image/png,image/jpeg,image/webp,application/pdf"></div><p id="file-status" role="status"></p><div id="preview"></div><div class="row"><button class="soft" id="clear-file" hidden>Remove file</button><button class="primary" data-go="plan">Open sample care plan</button></div></div></section>
 <section id="plan" data-page hidden><div class="section-head"><div><h2>Understand your care plan</h2><p class="sub">Read or listen in your preferred language.</p></div><label>Language <select id="language"><option value="en-IN">English</option><option value="hi-IN">हिन्दी</option><option value="ta-IN">தமிழ்</option><option value="kn-IN">ಕನ್ನಡ</option></select></label></div><div class="split"><article class="panel"><p class="notice">Fictional example for demonstration only.</p><dl id="plan-text"></dl><div class="row"><button id="speak" class="primary">Listen to plan</button><button id="stop" class="soft">Stop audio</button></div><p id="voice-status" role="status"></p></article><article class="panel"><h3>Sample dose reminder</h3><p class="sub">Try a spoken reminder here. The prototype simulates a call in your browser.</p><div class="row" style="margin:14px 0"><label>Reminder time <input type="time" id="dose-time" value="08:00"></label><button class="soft" id="schedule">Set reminder</button><button class="soft" id="call">Preview reminder</button></div><p id="reminder" role="status">Keep this tab open for scheduled reminders.</p><div class="row"><button class="primary" data-dose="Taken">Mark taken</button><button class="soft" data-dose="Missed">Mark missed</button></div></article></div></section>
-<section id="symptoms" data-page hidden><div class="section-head"><div><h2>Check your symptoms</h2><p class="sub">Explore common symptom patterns and get guidance on when to seek care.</p></div></div><form id="assessment" class="panel" novalidate><h3>How are you feeling?</h3><div class="row" id="features"></div><h3 style="margin-top:18px">Warning signs and risk factors</h3><div class="row"><label class="chip"><input type="checkbox" id="red"> Trouble breathing, persistent chest pain, or confusion</label><label class="chip"><input type="checkbox" id="soon"> Worsening symptoms or fever lasting over 4 days</label></div><fieldset style="margin:18px 0;border:1px solid var(--border);border-radius:10px;padding:14px"><legend><strong>Health profile</strong></legend><p class="sub">These answers stay on this page and help tailor the care guidance.</p><div class="row" style="margin:12px 0"><label>Age in years <input id="patient-age" type="number" min="0" max="130" step="1" required style="width:6rem;padding:8px;border:1px solid #b6cdc1;border-radius:8px"></label><label>Sex <select id="patient-sex" required><option value="">Select</option><option>Female</option><option>Male</option><option>Intersex</option><option>Prefer not to say</option></select></label></div><p class="sub" style="margin-bottom:8px">Select any that apply.</p><div class="row"><label class="chip"><input type="checkbox" id="bp"> High blood pressure</label><label class="chip"><input type="checkbox" id="low-sugar"> History of low blood sugar</label><label class="chip"><input type="checkbox" id="diabetes"> Diabetes</label><label class="chip"><input type="checkbox" id="prediabetes"> Prediabetes</label><label class="chip"><input type="checkbox" id="chronic"> Asthma, chronic lung, heart or kidney disease, or weakened immunity</label><label class="chip"><input type="checkbox" id="pregnancy"> Pregnant or within 2 weeks after pregnancy</label><label class="chip"><input type="checkbox" id="breastfeeding"> Breastfeeding</label><label class="chip"><input type="checkbox" id="medicine-history"> Current medicines, medicine allergies, or other health conditions</label><label class="chip"><input type="checkbox" id="unknown-history"> Unsure about medical history</label></div></fieldset><button class="primary" style="margin-top:16px">Check next steps</button></form><article id="result" class="panel" aria-live="polite" hidden></article><article class="panel"><h3>Model training lab</h3><p>Train a small classifier on fictional cases. Its match scores describe the training exercise and have no clinical meaning.</p><button class="soft" id="train">Train demo model</button> <span id="train-status" role="status"></span></article></section>
+<section id="symptoms" data-page hidden><div class="section-head"><div><h2>Check your symptoms</h2><p class="sub">Explore common symptom patterns and get guidance on when to seek care.</p></div></div><form id="assessment" class="panel" novalidate><div class="notice" style="margin-top:0"><div class="row"><label>Patient profile <select id="profile-select"><option value="0">Patient 1</option></select></label><label>New profile name <input id="profile-name" type="text" maxlength="40" placeholder="Nickname" style="width:10rem;padding:8px;border:1px solid #b6cdc1;border-radius:8px"></label><button type="button" class="soft" id="profile-add">Add profile</button></div><p class="sub">Use nicknames. Profiles are kept in this tab and cleared when you reload or close it.</p><p class="sub" id="profile-status" role="status"></p></div><h3>How are you feeling?</h3><div class="row" id="features"></div><h3 style="margin-top:18px">Warning signs and risk factors</h3><div class="row"><label class="chip"><input type="checkbox" id="red"> Trouble breathing, persistent chest pain, or confusion</label><label class="chip"><input type="checkbox" id="soon"> Worsening symptoms or fever lasting over 4 days</label></div><fieldset style="margin:18px 0;border:1px solid var(--border);border-radius:10px;padding:14px"><legend><strong>Health profile</strong></legend><p class="sub">These answers stay on this page and help tailor the care guidance.</p><div class="row" style="margin:12px 0"><label>Age in years <input id="patient-age" type="number" min="0" max="130" step="1" required style="width:6rem;padding:8px;border:1px solid #b6cdc1;border-radius:8px"></label><label>Sex <select id="patient-sex" required><option value="">Select</option><option>Female</option><option>Male</option><option>Intersex</option><option>Prefer not to say</option></select></label></div><p class="sub" style="margin-bottom:8px">Select any that apply.</p><div class="row"><label class="chip"><input type="checkbox" id="bp"> High blood pressure</label><label class="chip"><input type="checkbox" id="low-sugar"> History of low blood sugar</label><label class="chip"><input type="checkbox" id="diabetes"> Diabetes</label><label class="chip"><input type="checkbox" id="prediabetes"> Prediabetes</label><label class="chip"><input type="checkbox" id="chronic"> Asthma, chronic lung, heart or kidney disease, or weakened immunity</label><label class="chip"><input type="checkbox" id="pregnancy"> Pregnant or within 2 weeks after pregnancy</label><label class="chip"><input type="checkbox" id="breastfeeding"> Breastfeeding</label><label class="chip"><input type="checkbox" id="medicine-history"> Current medicines, medicine allergies, or other health conditions</label><label class="chip"><input type="checkbox" id="unknown-history"> Unsure about medical history</label></div></fieldset><button class="primary" style="margin-top:16px">Check next steps</button></form><article id="result" class="panel" aria-live="polite" hidden></article><article class="panel"><h3>Model training lab</h3><p>Train a small classifier on fictional cases. Its match scores describe the training exercise and have no clinical meaning.</p><button class="soft" id="train">Train demo model</button> <span id="train-status" role="status"></span></article></section>
 <section id="hospital" data-page hidden><div class="section-head"><div><h2>Care team dashboard</h2><p class="sub">One fictional patient · updates from this browser.</p></div><button class="soft" data-go="plan">Open patient view</button></div><div class="grid"><article class="panel"><h3>Patient</h3><p>Demo patient</p></article><article class="panel"><h3>Dose status</h3><p id="dose-status"></p></article><article class="panel"><h3>Missed-dose alert</h3><p id="alert" role="status"></p></article></div><div class="panel"><h3>Recent activity</h3><ul id="history"></ul><button class="soft" id="reset">Reset demo activity</button></div></section>
 </main><footer><div class="shell">MediVaani · Demonstration workspace</div></footer>
 <script>
@@ -179,6 +179,58 @@ function classify(input){
  const total=scores.reduce((sum,item)=>sum+item.score,0);
  return scores.sort((a,b)=>b.score-a.score).map(item=>item.label+' '+Math.round(100*item.score/total)+'%').join(' · ');
 }
+const historyFields=['bp','low-sugar','diabetes','prediabetes','chronic','pregnancy','breastfeeding','medicine-history','unknown-history'];
+const profiles=[{name:'Patient 1',age:'',sex:'',conditions:[]}];
+let activeProfile=0;
+
+function saveProfile(){
+ const profile=profiles[activeProfile];
+ profile.age=$('patient-age').value;
+ profile.sex=$('patient-sex').value;
+ profile.conditions=historyFields.filter(id=>$(id).checked);
+}
+
+function switchProfile(index){
+ if(index===activeProfile) return;
+ saveProfile();
+ activeProfile=index;
+ const profile=profiles[index];
+ $('patient-age').value=profile.age;
+ $('patient-sex').value=profile.sex;
+ historyFields.forEach(id=>$(id).checked=profile.conditions.includes(id));
+ features.forEach((_,i)=>$('symptom-'+i).checked=false);
+ $('red').checked=false;
+ $('soon').checked=false;
+ $('result').hidden=true;
+ $('profile-select').value=String(index);
+ $('profile-status').textContent='Active profile: '+profile.name+'. Symptom selections cleared.';
+}
+
+$('profile-select').onchange=()=>switchProfile(Number($('profile-select').value));
+function addProfile(){
+ const name=$('profile-name').value.trim();
+ if(!name){
+   $('profile-status').textContent='Enter a nickname for the new profile.';
+   $('profile-name').focus();
+   return;
+ }
+ if(profiles.some(profile=>profile.name.toLowerCase()===name.toLowerCase())){
+   $('profile-status').textContent='That nickname is already in use. Choose another.';
+   return;
+ }
+ const index=profiles.push({name,age:'',sex:'',conditions:[]})-1;
+ const option=document.createElement('option');
+ option.value=String(index);
+ option.textContent=name;
+ $('profile-select').append(option);
+ $('profile-name').value='';
+ switchProfile(index);
+ $('patient-age').focus();
+}
+$('profile-add').onclick=addProfile;
+$('profile-name').onkeydown=event=>{
+ if(event.key==='Enter'){event.preventDefault();addProfile();}
+};
 $('assessment').oninput=()=>{ $('result').hidden=true; };
 $('assessment').onsubmit=event=>{
  event.preventDefault();
