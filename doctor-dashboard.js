@@ -5,7 +5,7 @@ function dashboardDoseStats(events){
 }
 
 function initDoctorDashboard({get, profiles, activePatient, selectPatient, readIntake, regions, questionnaire,
- medication, legacyMedication, consultation, openConsultation, loadFictionalProfiles, resetDemo}){
+ medication, legacyMedication, consultation, openConsultation, openPrescription, loadFictionalProfiles, resetDemo}){
  const ui = id => get('dashboard-' + id);
  const byRecent = (a, b) => b.time - a.time;
  const timeText = value => value ? new Date(value).toLocaleString() : 'Not recorded';
@@ -200,6 +200,7 @@ function initDoctorDashboard({get, profiles, activePatient, selectPatient, readI
      ' · Age: ' + (intake.age || 'Not recorded');
    renderIntake(intake);
    renderRecord();
+   renderDashboardPrescriptions(patient, ui('prescriptions'), openPrescription);
    const events = medication(patient);
    const stats = dashboardDoseStats(events);
    ui('adherence').textContent = stats.total
