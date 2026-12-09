@@ -196,5 +196,5 @@ function initSymptomReport({get, currentProfile, selectedAreas, regionNames, spe
  active = currentProfile();
  active.visualDraft ??= [];
  setLanguage(get('language').value);
- return {render, setLanguage, saveDraft, loadProfile};
+ return {render, setLanguage, saveDraft, loadProfile, report};
 }

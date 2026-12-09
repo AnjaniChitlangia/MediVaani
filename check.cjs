@@ -23,7 +23,9 @@ const context = {document:{getElementById:get,createElement:node,querySelector:(
 get('language').value='en-IN';
 const script = fs.readFileSync(require('node:path').join(__dirname, 'index.html'),'utf8').split('<script>')[1].split('</script>')[0];
 const reportScript = fs.readFileSync(require('node:path').join(__dirname, 'symptom-report.js'), 'utf8');
+const consultationScript = fs.readFileSync(require('node:path').join(__dirname, 'consultation.js'), 'utf8');
 vm.runInNewContext(reportScript, context);
+vm.runInNewContext(consultationScript, context);
 vm.runInNewContext(script,context);
 get('recent');
 get('rx').files=[{type:'image/png',name:'sample.png'}];
@@ -214,3 +216,144 @@ get('red').checked = true;
 get('assessment').onsubmit({preventDefault(){}});
 assert.match(get('result').innerHTML, /tel:112/);
 console.log('Passed visual symptom selection, filtering, language, audio, body links, profile, save, reset and emergency checks.');
+
+const consult = name => get('consult-' + name);
+const activeConsultations = () => vm.runInNewContext('profiles[activeProfile].consultation.sessions', context);
+const latestSession = () => activeConsultations().at(-1);
+const send = (role, text) => {
+ get('consult-' + role + '-text').value = text;
+ get('consult-' + role + '-form').onsubmit({preventDefault(){}});
+};
+
+get('visual-clear').onclick();
+regions.children[3].onclick();
+cards[6].onclick();
+const stomachLink = get('visual-selected').children[0].children[0];
+stomachLink.value = 'Abdomen';
+stomachLink.onchange();
+get('visual-save').onclick();
+get('patient-intensity').value = '6';
+get('patient-duration').value = 'Two days';
+get('patient-discomfort').value = 'Pain';
+vm.runInNewContext('consultation.refresh()', context);
+assert.deepEqual(consult('report').children.slice(3).map(item => item.children[1].textContent),
+ ['Abdomen', '6 / 10', 'Two days', 'Pain', 'Stomach pain (Abdomen)']);
+assert.equal(consult('patient-mic').disabled, true);
+assert.match(consult('mic-help').textContent, /unavailable/);
+consult('patient-language').value = 'hi-IN';
+consult('patient-language').onchange();
+assert.equal(consult('doctor-language').value, 'en-IN');
+consult('doctor-language').value = 'ta-IN';
+consult('doctor-language').onchange();
+assert.equal(consult('patient-language').value, 'hi-IN');
+consult('swap').onclick();
+assert.equal(consult('patient-language').value, 'ta-IN');
+assert.equal(consult('doctor-language').value, 'hi-IN');
+consult('doctor-language').value = 'kn-IN';
+consult('doctor-language').onchange();
+consult('start').onclick();
+assert.equal(latestSession().status, 'active');
+assert.equal(latestSession().patientId, 'patient-1');
+assert.equal(latestSession().patientReport.symptoms[0].bodyArea, 'Abdomen');
+assert.equal(consult('patient-text').focused, true);
+consult('patient-phrase').value = 'stomach';
+consult('patient-phrase').onchange();
+send('patient', consult('patient-text').value);
+assert.equal(latestSession().messages[0].original, 'எனக்கு வயிற்று வலி உள்ளது.');
+assert.equal(latestSession().messages[0].translation, 'ನನಗೆ ಹೊಟ್ಟೆ ನೋವು ಇದೆ.');
+assert.match(latestSession().messages[0].at, /^\d{4}-/);
+send('doctor', '<img src=example> Unlisted phrase');
+assert.equal(latestSession().messages[1].translationStatus, 'unavailable');
+assert.equal(latestSession().messages[1].translation, null);
+assert.match(consult('patient-received').children[0].children[1].textContent, /unavailable/);
+consult('doctor-listen').onclick();
+assert.match(consult('audio-status').textContent, /No suitable local voice/);
+context.window.speechSynthesis.getVoices = () => [{lang:'kn-IN', localService:true}];
+consult('doctor-listen').onclick();
+assert.equal(spoken.lang, 'kn-IN');
+assert.equal(spoken.text, 'ನನಗೆ ಹೊಟ್ಟೆ ನೋವು ಇದೆ.');
+consult('swap').onclick();
+assert.equal(latestSession().messages[0].sourceLanguage, 'ta-IN');
+assert.equal(latestSession().messages[0].targetLanguage, 'kn-IN');
+consult('clear').onclick();
+assert.equal(consult('clear-confirmation').hidden, false);
+consult('cancel-clear').onclick();
+assert.equal(latestSession().messages.length, 2);
+consult('end').onclick();
+assert.equal(latestSession().status, 'ended');
+assert.ok(latestSession().endedAt);
+assert.equal(consult('doctor-send').disabled, true);
+
+consult('sample').onclick();
+assert.equal(consult('patient-language').value, 'hi-IN');
+assert.equal(consult('doctor-language').value, 'en-IN');
+consult('next').onclick();
+assert.equal(consult('doctor-received').children[0].children[1].textContent, 'I have stomach pain.');
+consult('next').onclick();
+assert.equal(consult('patient-received').children[0].children[1].textContent, 'आपको यह दर्द कब से हो रहा है?');
+for (let i = 2; i < 10; i++) consult('next').onclick();
+assert.equal(consult('session-state').textContent, 'Consultation ended');
+assert.equal(consult('timeline').children.length, 10);
+consult('exit-sample').onclick();
+assert.equal(consult('timeline').children.length, 2);
+get('profile-select').value = '1';
+get('profile-select').onchange();
+assert.equal(activeConsultations().length, 0);
+assert.equal(consult('timeline').children.length, 0);
+get('profile-select').value = '0';
+get('profile-select').onchange();
+assert.equal(consult('timeline').children.length, 2);
+assert.equal(get('patient-duration').value, 'Two days');
+consult('clear').onclick();
+consult('confirm-clear').onclick();
+assert.equal(latestSession().messages.length, 0);
+assert.equal(latestSession().patientReport.painIntensity, '6');
+assert.equal(get('visual-saved-areas').textContent, 'Abdomen');
+console.log('Passed consultation intake, language, translation, speech, profile isolation, sample, lifecycle and clear checks.');
+
+async function checkLocalMicrophone(){
+ let speechInput;
+ let clipboardText;
+ class LocalRecognition {
+   static async available(options){
+     assert.equal(options.processLocally, true);
+     assert.equal(options.langs[0], 'en-IN');
+     return 'available';
+   }
+   get processLocally(){return this.local}
+   set processLocally(value){this.local = value}
+   start(){speechInput = this; this.onstart()}
+   stop(){this.onend()}
+   abort(){this.onend()}
+ }
+ context.window.SpeechRecognition = LocalRecognition;
+ context.navigator = {clipboard:{async writeText(value){clipboardText = value}}};
+ vm.runInNewContext(`initConsultation({
+   get:$, patient:() => profiles[activeProfile], defaultLanguage:() => 'en-IN',
+   readReport:() => profiles[activeProfile].consultation.sessions[0].patientReport, speak
+ })`, context);
+ consult('patient-language').value = 'en-IN';
+ consult('patient-language').onchange();
+ consult('start').onclick();
+ await consult('patient-mic').onclick();
+ assert.equal(speechInput.processLocally, true);
+ assert.equal(consult('patient-mic').attributes['aria-pressed'], 'true');
+ assert.match(consult('mic-status').textContent, /Microphone active/);
+ speechInput.onresult({resultIndex:0, results:[[{transcript:'draft'}]]});
+ assert.equal(consult('patient-text').value, 'draft');
+ assert.equal(latestSession().messages.length, 0);
+ send('patient', 'still recording');
+ assert.equal(latestSession().messages.length, 0);
+ await consult('patient-mic').onclick();
+ assert.match(consult('mic-status').textContent, /Review or correct/);
+ send('patient', 'Corrected fictional message');
+ assert.equal(latestSession().messages[0].original, 'Corrected fictional message');
+ await consult('timeline').children[0].children.at(-1).children.at(-1).onclick();
+ assert.equal(clipboardText, 'Corrected fictional message');
+ await consult('patient-mic').onclick();
+ speechInput.onerror({error:'not-allowed'});
+ speechInput.onend();
+ assert.match(consult('mic-status').textContent, /permission denied/);
+ console.log('Passed mocked on-device microphone, draft correction, permission denial and copy checks.');
+}
+checkLocalMicrophone().catch(error => {console.error(error); process.exitCode=1;});
