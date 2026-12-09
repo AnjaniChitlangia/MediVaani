@@ -1,6 +1,41 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MediVaani | Home care companion</title>
 <style>
+
+.visual-symptoms{margin-block:22px}
+.visual-tools{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin-block:14px}
+.visual-tools label{display:grid;gap:4px;min-width:0}
+.visual-tools label:last-child{flex:1 1 200px}
+.visual-tools input{min-width:0;width:100%;padding:8px;border:1px solid #b6cdc1;border-radius:8px}
+.visual-tools input,.visual-tools select,.visual-report select,.visual-report button{min-height:44px}
+.visual-symptom-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,8rem),1fr));gap:8px}
+.visual-symptom-card{position:relative;display:grid;justify-items:center;align-content:center;gap:6px;min-height:106px;padding:10px 8px;overflow-wrap:anywhere;white-space:normal}
+.visual-symptom-card svg{width:34px;height:34px;padding:4px;border-radius:9px;background:var(--mint);fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.visual-symptom-card:hover,.visual-symptom-card[aria-pressed="true"]{background:var(--mint);border-color:var(--green)}
+.visual-symptom-card[aria-pressed="true"]::after{content:'✓';position:absolute;top:3px;inset-inline-end:6px;font-weight:800}
+@media(prefers-reduced-motion:no-preference){.visual-symptom-card{transition:background-color .16s,border-color .16s}}
+.visual-report{padding:16px;margin-top:12px}
+.visual-report ul{padding-inline-start:22px}
+.visual-report li{margin-block:6px;overflow-wrap:anywhere}
+.visual-report li select{display:block;max-width:100%;margin-top:4px}
+.visual-report button:disabled{opacity:.65;cursor:default}
+.visual-saved{margin-top:12px}
+
+
+.body-map{margin:20px 0;padding:16px;border:1px solid var(--border);border-radius:12px;min-width:0}
+.body-map legend{padding-inline:6px;font-weight:700}
+.body-map-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:12px}
+.body-map-views{display:flex;gap:8px;margin-bottom:12px}
+.body-map button{min-width:44px;min-height:44px}
+.body-map button[aria-pressed="true"]{background:var(--green);color:#fff;border-color:var(--green)}
+.body-map button:enabled:hover{border-color:var(--green)}
+.body-map-figure{position:relative;width:100%;max-width:260px;aspect-ratio:260/320;margin:auto;background:#f6fbf8;border:1px solid var(--border);border-radius:12px}
+.body-map-figure svg{display:block;width:100%;height:100%;fill:var(--mint);stroke:var(--green);stroke-width:2;stroke-linejoin:round}
+.body-map-marker{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;padding:0;border-radius:50%;font-weight:750}
+.body-map-list{display:grid;gap:8px}
+.body-map-list button{text-align:left;overflow-wrap:anywhere}
+.body-map .notice{overflow-wrap:anywhere}
+@media(max-width:640px){.body-map-layout{grid-template-columns:minmax(0,1fr)}}
 :root{font-family:Inter,system-ui,sans-serif;color:#182b28;background:#f5f8f6;line-height:1.5;--green:#185744;--mint:#e0f3e9;--muted:#526760;--border:#dce8e0}*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #348e70;outline-offset:3px}.shell{max-width:1200px;margin:auto;padding:0 32px}header{background:#fff;border-bottom:1px solid var(--border)}header .shell{min-height:74px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-block:12px}.brand{display:flex;align-items:center;gap:10px;font-size:23px;font-weight:800;letter-spacing:-.8px}.logo,.icon{display:grid;place-items:center;background:var(--mint);color:var(--green);width:44px;height:44px;border-radius:13px}.logo{background:var(--green);color:#fff}.logo svg,.icon svg{width:24px;height:24px}nav{display:flex;gap:5px;flex-wrap:wrap}nav button,.soft{background:#fff;color:var(--green);border:1px solid var(--border);border-radius:9px;padding:9px 13px;font-weight:650}nav button{border-color:transparent}nav button[aria-current],.soft:hover{background:var(--mint)}main{padding-block:32px 64px!important}.hero{position:relative;border-radius:24px;background:#123e33;color:white;padding:42px 46px;overflow:hidden;min-height:285px;display:flex;align-items:center}.hero h1{font-family:Georgia,serif;font-size:clamp(2.65rem,5vw,4.35rem);line-height:1.02;font-weight:500;letter-spacing:-.045em;margin:10px 0 16px}.hero p{max-width:500px;color:#d1e7de;margin:0 0 23px}.hero-copy{position:relative;z-index:1}.eyebrow{color:#a8e4ca;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;font-weight:750}.art{position:absolute;right:0;top:0;width:45%;height:100%;color:#94d8b8;opacity:.85}.primary{background:var(--green);color:white;border:1px solid transparent;border-radius:9px;padding:10px 15px;font-weight:700}.hero .primary{background:#c6f0d8;color:#133f32}.section-head{margin:28px 0 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}h2,h3,p{margin-top:0}h2{font-size:1.55rem;margin-bottom:0;letter-spacing:-.025em}h3{font-size:1.09rem;margin-bottom:6px}.sub{color:var(--muted);margin:3px 0 0}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.card,.panel{background:#fff;border:1px solid var(--border);border-radius:16px;padding:20px}.card p{color:var(--muted);min-height:48px;margin:8px 0 16px}.card .icon{margin-bottom:14px}.panel{margin-top:16px;padding:24px}.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.split{display:grid;grid-template-columns:1fr 1fr;gap:16px}.notice{padding:13px 16px;background:#edf5f0;border-radius:10px;margin:12px 0;color:#294e42}.urgent{background:#ffebe6;color:#842d1d}.chip{display:inline-flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid var(--border);border-radius:10px;background:#fafcfb}.drop{border:2px dashed #abd0bf;border-radius:12px;padding:28px 16px;background:#f6fbf8;margin:15px 0}.drop input{max-width:100%}select,input[type=time]{padding:8px;border:1px solid #b6cdc1;border-radius:8px;background:white;color:#182b28}dt{color:var(--muted);font-size:.9rem}dd{margin:0 0 12px;font-weight:650;overflow-wrap:anywhere}footer{border-top:1px solid var(--border);padding:18px 0;color:var(--muted)}a{color:#185744}img{max-width:100%;max-height:360px}iframe{width:100%;height:370px;border:1px solid var(--border)}[hidden]{display:none!important}@media(max-width:760px){.shell{padding-inline:16px}.hero{padding:26px 22px}.art{opacity:.2;width:70%}.grid,.split{grid-template-columns:1fr}.card p{min-height:0}}
 .emergency-call{display:inline-block;padding:9px 13px;border-radius:9px;background:#a22622;color:#fff;font-weight:750;text-decoration:none;white-space:nowrap}.emergency-call:hover{background:#84201c}</style>
 <header><div class="shell"><span class="brand"><span class="logo" data-icon="pulse"></span>MediVaani</span><nav aria-label="Main navigation"><button data-go="home">Overview</button><button data-go="upload">Prescription</button><button data-go="symptoms">Symptoms</button><button data-go="hospital">Care team</button><button data-go="consultation">Doctor consultation</button></nav><a class="emergency-call" href="tel:112" aria-label="Call 112 for emergency help in India">Emergency · 112</a></div></header>
@@ -12,7 +47,71 @@
 </section>
 <section id="upload" data-page hidden><div class="section-head"><div><h2>Upload a prescription</h2><p class="sub">Open a photo or PDF and keep the original visible as you review it.</p></div></div><div class="panel"><p class="notice">The file stays in this browser session. This prototype previews files. The care plan uses a separate fictional example.</p><div class="drop"><label for="rx"><strong>Choose a prescription file</strong></label><br><input id="rx" type="file" accept="image/png,image/jpeg,image/webp,application/pdf"></div><p id="file-status" role="status"></p><div id="preview"></div><div class="row"><button class="soft" id="clear-file" hidden>Remove file</button><button class="primary" data-go="plan">Open sample care plan</button></div></div></section>
 <section id="plan" data-page hidden><div class="section-head"><div><h2>Understand your care plan</h2><p class="sub">Read or listen in your preferred language.</p></div><label>Language <select id="language"><option value="en-IN">English</option><option value="hi-IN">हिन्दी</option><option value="ta-IN">தமிழ்</option><option value="kn-IN">ಕನ್ನಡ</option></select></label></div><div class="split"><article class="panel"><p class="notice">Fictional example for demonstration only.</p><dl id="plan-text"></dl><div class="row"><button id="speak" class="primary">Listen to plan</button><button id="stop" class="soft">Stop audio</button></div><p id="voice-status" role="status"></p></article><article class="panel"><h3>Sample dose reminder</h3><p class="sub">Try a spoken reminder here. The prototype simulates a call in your browser.</p><div class="row" style="margin:14px 0"><label>Reminder time <input type="time" id="dose-time" value="08:00"></label><button class="soft" id="schedule">Set reminder</button><button class="soft" id="call">Preview reminder</button></div><p id="reminder" role="status">Keep this tab open for scheduled reminders.</p><div class="row"><button class="primary" data-dose="Taken">Mark taken</button><button class="soft" data-dose="Missed">Mark missed</button></div></article></div></section>
-<section id="symptoms" data-page hidden><div class="section-head"><div><h2>Check your symptoms</h2><p class="sub">Explore common symptom patterns and get guidance on when to seek care.</p></div></div><form id="assessment" class="panel" novalidate><div class="notice" style="margin-top:0"><div class="row"><label>Patient profile <select id="profile-select"><option value="0">Patient 1</option></select></label><label>New profile name <input id="profile-name" type="text" maxlength="40" placeholder="Nickname" style="width:10rem;padding:8px;border:1px solid #b6cdc1;border-radius:8px"></label><button type="button" class="soft" id="profile-add">Add profile</button></div><p class="sub">Use nicknames. Profiles are kept in this tab and cleared when you reload or close it.</p><p class="sub" id="profile-status" role="status"></p></div><h3>How are you feeling?</h3><div class="row" id="features"></div><h3 style="margin-top:18px">Warning signs and risk factors</h3><div class="row"><label class="chip"><input type="checkbox" id="red"> Trouble breathing, persistent chest pain, or confusion</label><label class="chip"><input type="checkbox" id="soon"> Worsening symptoms or fever lasting over 4 days</label></div><fieldset style="margin:18px 0;border:1px solid var(--border);border-radius:10px;padding:14px"><legend><strong>Health profile</strong></legend><p class="sub">These answers stay on this page and help tailor the care guidance.</p><div class="row" style="margin:12px 0"><label>Age in years <input id="patient-age" type="number" min="0" max="130" step="1" required style="width:6rem;padding:8px;border:1px solid #b6cdc1;border-radius:8px"></label><label>Sex <select id="patient-sex" required><option value="">Select</option><option>Female</option><option>Male</option><option>Intersex</option><option>Prefer not to say</option></select></label></div><p class="sub" style="margin-bottom:8px">Select any that apply.</p><div class="row"><label class="chip"><input type="checkbox" id="bp"> High blood pressure</label><label class="chip"><input type="checkbox" id="low-sugar"> History of low blood sugar</label><label class="chip"><input type="checkbox" id="diabetes"> Diabetes</label><label class="chip"><input type="checkbox" id="prediabetes"> Prediabetes</label><label class="chip"><input type="checkbox" id="chronic"> Asthma, chronic lung, heart or kidney disease, or weakened immunity</label><label class="chip"><input type="checkbox" id="pregnancy"> Pregnant or within 2 weeks after pregnancy</label><label class="chip"><input type="checkbox" id="breastfeeding"> Breastfeeding</label><label class="chip"><input type="checkbox" id="medicine-history"> Current medicines, medicine allergies, or other health conditions</label><label class="chip"><input type="checkbox" id="unknown-history"> Unsure about medical history</label></div></fieldset><button class="primary" style="margin-top:16px">Check next steps</button></form><article id="result" class="panel" aria-live="polite" hidden></article><article class="panel"><h3>Model training lab</h3><p>Train a small classifier on fictional cases. Its match scores describe the training exercise and have no clinical meaning.</p><button class="soft" id="train">Train demo model</button> <span id="train-status" role="status"></span></article></section>
+<section id="symptoms" data-page hidden><div class="section-head"><div><h2>Check your symptoms</h2><p class="sub">Explore common symptom patterns and get guidance on when to seek care.</p></div></div><form id="assessment" class="panel" novalidate><div class="notice" style="margin-top:0"><div class="row"><label>Patient profile <select id="profile-select"><option value="0">Patient 1</option></select></label><label>New profile name <input id="profile-name" type="text" maxlength="40" placeholder="Nickname" style="width:10rem;padding:8px;border:1px solid #b6cdc1;border-radius:8px"></label><button type="button" class="soft" id="profile-add">Add profile</button></div><p class="sub">Use nicknames. Profiles are kept in this tab and cleared when you reload or close it.</p><p class="sub" id="profile-status" role="status"></p></div>
+<fieldset class="body-map" aria-describedby="body-map-help">
+  <legend>Where do you feel discomfort?</legend>
+  <p class="sub" id="body-map-help">Optional. Choose one or more areas on the diagram or from the list. These selections describe location only.</p>
+  <div class="body-map-layout">
+    <div>
+      <div class="body-map-views" role="group" aria-label="Body map view">
+        <button type="button" class="soft" id="body-front" aria-pressed="true">Front</button>
+        <button type="button" class="soft" id="body-back" aria-pressed="false">Back</button>
+      </div>
+      <div class="body-map-figure">
+        <svg viewBox="0 0 260 320" aria-hidden="true" focusable="false">
+          <path d="M117 63v13l-31 11q-13 5-18 23l-21 69q-4 13 7 16 9 3 13-9l24-58 2 52-8 43 9 70q2 14 13 14 12 0 12-14l-1-60 12-34 12 34-1 60q0 14 12 14 11 0 13-14l9-70-8-43 2-52 24 58q4 12 13 9 11-3 7-16l-21-69q-5-18-18-23l-31-11V63"/>
+          <ellipse cx="130" cy="45" rx="23" ry="29"/>
+          <path d="M116 43h4m20 0h4m-20 12h12" fill="none" id="body-face"/>
+          <path d="M130 91v88" fill="none" id="body-spine" hidden/>
+        </svg>
+        <div id="body-markers"></div>
+      </div>
+    </div>
+    <div>
+      <h3 id="body-regions-heading">Front areas</h3>
+      <div class="body-map-list" id="body-regions" role="group" aria-labelledby="body-regions-heading"></div>
+      <p class="notice" id="body-selection" role="status">No areas selected.</p>
+      <button type="button" class="soft" id="body-clear" disabled>Clear areas</button>
+    </div>
+  </div>
+</fieldset>
+
+<section class="visual-symptoms" id="visual-section" aria-labelledby="visual-title">
+  <h3 id="visual-title">Show us how you feel</h3>
+  <p class="sub" id="visual-help"></p>
+  <div class="visual-tools">
+    <label><span id="visual-language-label">Language</span><select id="visual-language">
+      <option value="en-IN">English</option><option value="hi-IN" lang="hi-IN">हिन्दी</option>
+      <option value="ta-IN" lang="ta-IN">தமிழ்</option><option value="kn-IN" lang="kn-IN">ಕನ್ನಡ</option>
+    </select></label>
+    <label><span id="visual-search-label">Search symptoms</span><input type="search" id="visual-search" autocomplete="off"></label>
+  </div>
+  <div class="visual-symptom-grid" id="visual-cards" role="group" aria-labelledby="visual-title"></div>
+  <p class="notice" id="visual-empty" role="status" hidden></p>
+  <div class="panel visual-report">
+    <h3 id="visual-summary-title"></h3>
+    <p role="status"><span id="visual-count-label"></span> · <strong id="visual-count"></strong></p>
+    <p><strong id="visual-areas-label"></strong> · <span id="visual-areas"></span></p>
+    <p id="visual-none"></p>
+    <p class="sub" id="visual-link-help" hidden></p>
+    <ul id="visual-selected"></ul>
+    <span id="visual-link-label" hidden></span>
+    <div class="row">
+      <button type="button" class="soft" id="visual-audio"></button>
+      <button type="button" class="soft" id="visual-clear"></button>
+      <button type="button" class="primary" id="visual-save"></button>
+    </div>
+    <p class="sub" id="visual-audio-status" role="status"></p>
+    <div class="notice visual-saved" id="visual-saved" hidden>
+      <h3 id="visual-saved-title"></h3>
+      <p id="visual-saved-note" role="status"></p>
+      <p><strong id="visual-saved-areas-label"></strong> · <span id="visual-saved-areas"></span></p>
+      <ul id="visual-saved-list"></ul>
+    </div>
+  </div>
+  <p class="sub" id="visual-review"></p>
+</section>
+<h3>How are you feeling?</h3><div class="row" id="features"></div><h3 style="margin-top:18px">Warning signs and risk factors</h3><div class="row"><label class="chip"><input type="checkbox" id="red"> Trouble breathing, persistent chest pain, or confusion</label><label class="chip"><input type="checkbox" id="soon"> Worsening symptoms or fever lasting over 4 days</label></div><fieldset style="margin:18px 0;border:1px solid var(--border);border-radius:10px;padding:14px"><legend><strong>Health profile</strong></legend><p class="sub">These answers stay on this page and help tailor the care guidance.</p><div class="row" style="margin:12px 0"><label>Age in years <input id="patient-age" type="number" min="0" max="130" step="1" required style="width:6rem;padding:8px;border:1px solid #b6cdc1;border-radius:8px"></label><label>Sex <select id="patient-sex" required><option value="">Select</option><option>Female</option><option>Male</option><option>Intersex</option><option>Prefer not to say</option></select></label></div><p class="sub" style="margin-bottom:8px">Select any that apply.</p><div class="row"><label class="chip"><input type="checkbox" id="bp"> High blood pressure</label><label class="chip"><input type="checkbox" id="low-sugar"> History of low blood sugar</label><label class="chip"><input type="checkbox" id="diabetes"> Diabetes</label><label class="chip"><input type="checkbox" id="prediabetes"> Prediabetes</label><label class="chip"><input type="checkbox" id="chronic"> Asthma, chronic lung, heart or kidney disease, or weakened immunity</label><label class="chip"><input type="checkbox" id="pregnancy"> Pregnant or within 2 weeks after pregnancy</label><label class="chip"><input type="checkbox" id="breastfeeding"> Breastfeeding</label><label class="chip"><input type="checkbox" id="medicine-history"> Current medicines, medicine allergies, or other health conditions</label><label class="chip"><input type="checkbox" id="unknown-history"> Unsure about medical history</label></div></fieldset><button class="primary" style="margin-top:16px">Check next steps</button></form><article id="result" class="panel" aria-live="polite" hidden></article><article class="panel"><h3>Model training lab</h3><p>Train a small classifier on fictional cases. Its match scores describe the training exercise and have no clinical meaning.</p><button class="soft" id="train">Train demo model</button> <span id="train-status" role="status"></span></article></section>
 <section id="hospital" data-page hidden><div class="section-head"><div><h2>Care team dashboard</h2><p class="sub">One fictional patient · updates from this browser.</p></div><button class="soft" data-go="plan">Open patient view</button></div><div class="grid"><article class="panel"><h3>Patient</h3><p>Demo patient</p></article><article class="panel"><h3>Dose status</h3><p id="dose-status"></p></article><article class="panel"><h3>Missed-dose alert</h3><p id="alert" role="status"></p></article></div><div class="panel"><h3>Recent activity</h3><ul id="history"></ul><button class="soft" id="reset">Reset demo activity</button></div></section>
 <section id="consultation" data-page hidden>
 <div class="section-head"><h2>Online doctor consultation</h2></div>
@@ -24,6 +123,7 @@
 </article>
 </section>
 </main><footer><div class="shell">MediVaani · Demonstration workspace</div></footer>
+<script src="/symptom-report.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const paths = {pulse:'<path d="M2 12h5l3-6 4 12 3-6h5"/>',file:'<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/>',sound:'<path d="M3 9v6h4l5 4V5L7 9zm13 0a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/>'};
@@ -91,27 +191,36 @@ function renderPlan(){
    return [dt,dd];
  }));
 }
-function speak(value){
+function speak(value, {
+ status = $('voice-status'),
+ messages = ['Audio needs a device voice for the selected language. You can read the plan above.', 'Playing audio…', 'Audio finished.'],
+ requireVoice = false
+} = {}){
+ const [unavailable, playing, finished] = messages;
  const engine = window.speechSynthesis;
  const lang = $('language').value;
  const voices = engine?.getVoices() || [];
  const voice = voices.find(item => item.lang === lang) || voices.find(item => item.lang.split('-')[0] === lang.split('-')[0]);
- if(!engine || (!voice && lang !== 'en-IN')){
-   $('voice-status').textContent = 'Audio needs a device voice for the selected language. You can read the plan above.';
+ if(!engine || (!voice && (requireVoice || lang !== 'en-IN'))){
+   status.textContent = unavailable;
    return;
  }
  engine.cancel();
  const speech=new SpeechSynthesisUtterance(value);
  speech.lang=lang;
  if(voice) speech.voice=voice;
- speech.onstart=()=> $('voice-status').textContent='Playing audio…';
- speech.onend=()=> $('voice-status').textContent='Audio finished.';
+ speech.onstart=()=> status.textContent=playing;
+ speech.onend=()=> status.textContent=finished;
  speech.onerror=event=>{
-   if(!['canceled','interrupted'].includes(event.error)) $('voice-status').textContent='Audio is unavailable on this device.';
+   if(!['canceled','interrupted'].includes(event.error)) status.textContent=unavailable;
  };
  engine.speak(speech);
 }
-$('language').onchange=renderPlan;
+function setCareLanguage(){
+ renderPlan();
+ symptomReport?.setLanguage($('language').value);
+}
+$('language').onchange=setCareLanguage;
 $('speak').onclick=()=>speak(currentPlan().slice(0,3).map(parts=>parts.join('. ')).join('. '));
 $('stop').onclick=()=>{window.speechSynthesis?.cancel(); $('voice-status').textContent='Audio stopped.';};
 renderPlan();
@@ -188,6 +297,74 @@ function classify(input){
  const total=scores.reduce((sum,item)=>sum+item.score,0);
  return scores.sort((a,b)=>b.score-a.score).map(item=>item.label+' '+Math.round(100*item.score/total)+'%').join(' · ');
 }
+
+const bodyRegions = {
+ front: [
+   ['Head', 52, 11], ['Throat', 43, 26], ['Chest', 57, 40],
+   ['Abdomen', 48, 55], ['Arms or hands', 17, 51], ['Legs or feet', 60, 81]
+ ],
+ back: [
+   ['Back of head', 52, 11], ['Back of neck', 43, 26], ['Upper back', 57, 40],
+   ['Lower back', 48, 55], ['Back of arms', 17, 51], ['Back of legs', 60, 81]
+ ]
+};
+const selectedBodyAreas = new Set();
+let bodyView = 'front';
+let bodyButtons = [];
+let symptomReport;
+
+function updateBodySelection(){
+ bodyButtons.forEach(([name, marker, option]) => {
+   const pressed = String(selectedBodyAreas.has(name));
+   marker.setAttribute('aria-pressed', pressed);
+   option.setAttribute('aria-pressed', pressed);
+ });
+ $('body-selection').textContent = selectedBodyAreas.size
+   ? 'Selected areas: ' + [...selectedBodyAreas].join(', ') + '.'
+   : 'No areas selected.';
+ $('body-clear').disabled = selectedBodyAreas.size === 0;
+ symptomReport?.render();
+}
+
+function showBodyView(view){
+ bodyView = view;
+ $('body-front').setAttribute('aria-pressed', String(view === 'front'));
+ $('body-back').setAttribute('aria-pressed', String(view === 'back'));
+ $('body-face').toggleAttribute('hidden', view !== 'front');
+ $('body-spine').toggleAttribute('hidden', view !== 'back');
+ $('body-regions-heading').textContent = view === 'front' ? 'Front areas' : 'Back areas';
+ bodyButtons = bodyRegions[view].map(([name, x, y], index) => {
+   const marker = document.createElement('button');
+   const option = document.createElement('button');
+   marker.className = 'soft body-map-marker';
+   marker.textContent = String(index + 1);
+   marker.setAttribute('aria-label', name);
+   marker.style.left = x + '%';
+   marker.style.top = y + '%';
+   option.className = 'soft';
+   option.textContent = (index + 1) + '. ' + name;
+   marker.type = option.type = 'button';
+   marker.onclick = option.onclick = () => {
+     if (selectedBodyAreas.has(name)) selectedBodyAreas.delete(name);
+     else selectedBodyAreas.add(name);
+     updateBodySelection();
+   };
+   return [name, marker, option];
+ });
+ $('body-markers').replaceChildren(...bodyButtons.map(([, marker]) => marker));
+ $('body-regions').replaceChildren(...bodyButtons.map(([, , option]) => option));
+ updateBodySelection();
+}
+
+$('body-front').onclick = () => { if (bodyView !== 'front') showBodyView('front'); };
+$('body-back').onclick = () => { if (bodyView !== 'back') showBodyView('back'); };
+$('body-clear').onclick = () => {
+ selectedBodyAreas.clear();
+ $(bodyView === 'front' ? 'body-front' : 'body-back').focus();
+ updateBodySelection();
+};
+showBodyView('front');
+
 const historyFields=['bp','low-sugar','diabetes','prediabetes','chronic','pregnancy','breastfeeding','medicine-history','unknown-history'];
 const profiles=[{name:'Patient 1',age:'',sex:'',conditions:[]}];
 let activeProfile=0;
@@ -202,6 +379,7 @@ function saveProfile(){
 function switchProfile(index){
  if(index===activeProfile) return;
  saveProfile();
+ symptomReport.saveDraft();
  activeProfile=index;
  const profile=profiles[index];
  $('patient-age').value=profile.age;
@@ -210,9 +388,12 @@ function switchProfile(index){
  features.forEach((_,i)=>$('symptom-'+i).checked=false);
  $('red').checked=false;
  $('soon').checked=false;
+ selectedBodyAreas.clear();
+ symptomReport.loadProfile();
+ showBodyView('front');
  $('result').hidden=true;
  $('profile-select').value=String(index);
- $('profile-status').textContent='Active profile: '+profile.name+'. Symptom selections cleared.';
+ $('profile-status').textContent='Active profile: '+profile.name+'. Body map selections cleared.';
 }
 
 $('profile-select').onchange=()=>switchProfile(Number($('profile-select').value));
@@ -240,7 +421,11 @@ $('profile-add').onclick=addProfile;
 $('profile-name').onkeydown=event=>{
  if(event.key==='Enter'){event.preventDefault();addProfile();}
 };
-$('assessment').oninput=()=>{ $('result').hidden=true; };
+$('assessment').oninput=event=>{
+ if (event.target.id.startsWith('visual-')) return;
+ $('result').hidden=true;
+ if (event.target.id.startsWith('symptom-')) symptomReport.render();
+};
 $('assessment').onsubmit=event=>{
  event.preventDefault();
  const checked=features.map((_,i)=>$('symptom-'+i).checked);
@@ -279,5 +464,18 @@ $('assessment').onsubmit=event=>{
    result.append(lab);
  }
 };
+
+symptomReport = initSymptomReport({
+ get:$,
+ currentProfile:() => profiles[activeProfile],
+ selectedAreas:selectedBodyAreas,
+ regionNames:Object.values(bodyRegions).flat().map(([name]) => name),
+ speak,
+ invalidateAssessment:() => { $('result').hidden = true; },
+ changeLanguage:value => {
+   $('language').value = value;
+   setCareLanguage();
+ }
+});
 </script>
 </html>
