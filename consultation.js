@@ -27,7 +27,7 @@ const consultationPhrase = (key, language) => consultationPhrases[key][Object.ke
 const normalizeConsultationText = text => text.normalize().trim().replace(/\s+/gu, ' ').replace(/[.!?।]+$/u, '').toLowerCase();
 const newConsultationDrafts = () => ({patient:'', doctor:''});
 
-function initConsultation({get, patient, readReport, speak, defaultLanguage}){
+function initConsultation({get, patient, readReport, speak, defaultLanguage, summary}){
  const ui = name => get('consult-' + name);
  const field = (role, name) => ui(role + '-' + name);
  const recognitionApi = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -53,7 +53,7 @@ function initConsultation({get, patient, readReport, speak, defaultLanguage}){
      id:'consultation-' + ++consultationNumber, patientId:sample ? 'sample-patient' : owner.id,
      doctorId:demoDoctor.id, startedAt:date, endedAt:null,
      patientLanguage:state().languages.patient, doctorLanguage:state().languages.doctor,
-     patientReport:sample ? sample.report : readReport(), messages:[], status:'active', simulated:!!sample
+     patientReport:sample ? sample.report : readReport(), messages:[], doctorEntries:{}, status:'active', simulated:!!sample
    });
    render();
  }
@@ -65,7 +65,7 @@ function initConsultation({get, patient, readReport, speak, defaultLanguage}){
    const key = phraseKey || (normalized && Object.keys(consultationPhrases).find(id =>
      normalizeConsultationText(consultationPhrase(id, sourceLanguage)) === normalized));
    session().messages.push({
-     speaker:role, original, sourceLanguage, targetLanguage, at:new Date().toISOString(),
+     speaker:role, original, sourceLanguage, targetLanguage, at:new Date().toISOString(), phraseKey:key || null,
      translation:sourceLanguage === targetLanguage ? null : key ? consultationPhrase(key, targetLanguage) : null,
      translationStatus:sourceLanguage === targetLanguage ? 'same-language' : key ? 'prewritten' : 'unavailable'
    });
@@ -147,6 +147,7 @@ function initConsultation({get, patient, readReport, speak, defaultLanguage}){
      field(role, 'listen').onclick = () => { if (received) play(received, incoming.targetLanguage); };
    }
    ui('clear').disabled = !messages.length || !!sample;
+   summary?.update(session(), state().sessions);
  }
 
  function renderReport(){
@@ -159,7 +160,8 @@ function initConsultation({get, patient, readReport, speak, defaultLanguage}){
      paragraph('Pain intensity', report.painIntensity === '' ? 'Not reported' : report.painIntensity + ' / 10'),
      paragraph('Symptom duration', report.duration || 'Not reported'),
      paragraph('Discomfort type', report.discomfort || 'Not reported'),
-     paragraph('Visual symptoms', report.symptoms.map(({label, bodyArea}) => label + (bodyArea ? ' (' + bodyArea + ')' : '')).join(', ') || 'None selected')
+     paragraph('Visual symptoms', report.symptoms.map(({label, bodyArea}) => label + (bodyArea ? ' (' + bodyArea + ')' : '')).join(', ') || 'None selected'),
+     paragraph('Additional patient information', report.additional || 'Not reported')
    );
  }
 
@@ -199,6 +201,13 @@ function initConsultation({get, patient, readReport, speak, defaultLanguage}){
      phraseOptions(role);
    }
    updateMic();
+   for (const key of ['instructions','followUp','notes']){
+     const field = ui('entry-' + key);
+     const entry = session()?.doctorEntries[key];
+     field.value = entry?.text || '';
+     field.lang = entry?.language || languages.doctor;
+     field.disabled = !active() || !!sample;
+   }
    renderTimeline();
    renderReport();
  }
@@ -298,8 +307,29 @@ function initConsultation({get, patient, readReport, speak, defaultLanguage}){
    resetControls();
    session().status = 'ended';
    session().endedAt = new Date().toISOString();
+   session().completedSummary = captureConsultationSummary(session());
    state().drafts = newConsultationDrafts();
    render();
+ }
+
+ function updateLanguages(){
+   if (active()){
+     session().patientLanguage = state().languages.patient;
+     session().doctorLanguage = state().languages.doctor;
+   }
+   render();
+ }
+
+ for (const key of ['instructions','followUp','notes']){
+   const field = ui('entry-' + key);
+   field.oninput = () => {
+     if (!active() || sample) return;
+     const entries = session().doctorEntries;
+     const text = field.value.trim();
+     if (text) entries[key] = {text, language:entries[key]?.language || state().languages.doctor};
+     else delete entries[key];
+     summary?.update(session(), state().sessions);
+   };
  }
 
  for (const role of consultationRoles){
@@ -312,7 +342,7 @@ function initConsultation({get, patient, readReport, speak, defaultLanguage}){
    field(role, 'language').onchange = () => {
      resetControls();
      state().languages[role] = field(role, 'language').value;
-     render();
+     updateLanguages();
    };
    field(role, 'phrase').onchange = () => {
      const key = field(role, 'phrase').value;
@@ -360,7 +390,7 @@ function initConsultation({get, patient, readReport, speak, defaultLanguage}){
    resetControls();
    const languages = state().languages;
    [languages.patient, languages.doctor] = [languages.doctor, languages.patient];
-   render();
+   updateLanguages();
    ui('status').textContent = 'Languages swapped for new messages. Existing messages retain their languages.';
  };
  ui('clear').onclick = () => {
@@ -374,6 +404,7 @@ function initConsultation({get, patient, readReport, speak, defaultLanguage}){
  ui('confirm-clear').onclick = () => {
    resetControls();
    session().messages = [];
+   if (session().completedSummary) session().completedSummary = captureConsultationSummary(session());
    renderTimeline();
    ui('status').textContent = 'Conversation history cleared.';
    (active() ? field('patient', 'text') : ui('start')).focus();
@@ -383,7 +414,7 @@ function initConsultation({get, patient, readReport, speak, defaultLanguage}){
    sample = {
      languages:{patient:'hi-IN', doctor:'en-IN'}, drafts:newConsultationDrafts(), sessions:[], step:0,
      report:{nickname:'Asha (fictional sample)', age:'32', sex:'', conditions:[],
-       bodyAreas:['Abdomen'], painIntensity:'6', duration:'Two days', discomfort:'Pain',
+       bodyAreas:['Abdomen'], painIntensity:'6', regionIntensity:{Abdomen:6}, duration:'Two days', discomfort:'Pain',
        symptoms:[{id:'stomach-pain', label:'Stomach pain', bodyArea:'Abdomen'}]}
    };
    begin();

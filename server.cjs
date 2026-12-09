@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const page = fs.readFileSync(path.join(__dirname, 'index.html'));
-const scripts = new Map(['/symptom-report.js', '/consultation.js'].map(url => [
+const scripts = new Map(['/symptom-report.js', '/consultation.js', '/consultation-summary.js'].map(url => [
   url, fs.readFileSync(path.join(__dirname, url.slice(1)))
 ]));
 const server = http.createServer((request, response) => {
