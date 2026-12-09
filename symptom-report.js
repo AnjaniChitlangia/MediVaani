@@ -31,6 +31,8 @@ const symptomRegionNames = {
  'kn-IN': 'ತಲೆ|ಗಂಟಲು|ಎದೆ|ಹೊಟ್ಟೆ|ತೋಳುಗಳು ಅಥವಾ ಕೈಗಳು|ಕಾಲುಗಳು ಅಥವಾ ಪಾದಗಳು|ತಲೆಯ ಹಿಂಭಾಗ|ಕುತ್ತಿಗೆಯ ಹಿಂಭಾಗ|ಬೆನ್ನಿನ ಮೇಲ್ಭಾಗ|ಬೆನ್ನಿನ ಕೆಳಭಾಗ|ತೋಳುಗಳ ಹಿಂಭಾಗ|ಕಾಲುಗಳ ಹಿಂಭಾಗ'
 };
 
+const symptomPictogram = path => '<svg viewBox="0 0 30 30" aria-hidden="true" focusable="false"><path d="' + path + '"/></svg>';
+
 function initSymptomReport({get, currentProfile, selectedAreas, regionNames, speak, invalidateAssessment, changeLanguage}){
  const languages = ['en-IN', 'hi-IN', 'ta-IN', 'kn-IN'];
  const uiIds = ['title','help','language-label','search-label','empty','summary-title','count-label','areas-label','none','link-label','link-help','audio','clear','save','saved-title','saved-note','review'];
@@ -159,7 +161,7 @@ function initSymptomReport({get, currentProfile, selectedAreas, regionNames, spe
    const card = document.createElement('button');
    card.type = 'button';
    card.className = 'soft visual-symptom-card';
-   card.innerHTML = '<svg viewBox="0 0 30 30" aria-hidden="true" focusable="false"><path d="' + path + '"/></svg>';
+   card.innerHTML = symptomPictogram(path);
    card.append(document.createElement('span'));
    card.onclick = () => {
      if (index !== undefined){
@@ -182,6 +184,7 @@ function initSymptomReport({get, currentProfile, selectedAreas, regionNames, spe
    {status:row('audio-status'), messages:copy.slice(17), requireVoice:true});
  row('save').onclick = () => {
    active.savedSymptomReport = report();
+     (active.symptomSavedTimes ??= []).push(Date.now());
    renderSaved();
  };
  row('clear').onclick = () => {

@@ -37,6 +37,31 @@ function captureConsultationSummary(session){
  });
 }
 
+function createCompactBodyMap(sideRegions, side, areas, label){
+ const svg = (tag, attributes) => {
+   const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+   Object.entries(attributes).forEach(([name, value]) => node.setAttribute(name, String(value)));
+   return node;
+ };
+ const figure = document.createElement('figure');
+ const map = svg('svg', {viewBox:'0 0 260 320', 'aria-hidden':'true', focusable:'false'});
+ map.append(svg('use', {href:'#body-silhouette', class:'summary-silhouette'}));
+ map.append(svg('use', {href:side === 'front' ? '#body-face-detail' : '#body-spine-detail', class:'summary-map-detail'}));
+ for (const [name, x, y] of sideRegions){
+   const number = areas.indexOf(name) + 1;
+   if (!number) continue;
+   map.append(svg('circle', {cx:x * 2.6, cy:y * 3.2, r:15}));
+   const marker = svg('text', {x:x * 2.6, y:y * 3.2, 'text-anchor':'middle', 'dominant-baseline':'central'});
+   marker.textContent = String(number);
+   map.append(marker);
+ }
+ const caption = document.createElement('figcaption');
+ caption.textContent = label;
+ figure.append(map, caption);
+ return figure;
+}
+
+
 function initConsultationSummary({get, regions}){
  const ui = id => get('summary-' + id);
  let currentSession;
@@ -53,28 +78,6 @@ function initConsultationSummary({get, regions}){
    if (text !== undefined) node.textContent = text;
    return node;
  };
-
- function drawMap(side, areas, label){
-   const svg = (tag, attributes) => {
-     const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
-     Object.entries(attributes).forEach(([name, value]) => node.setAttribute(name, String(value)));
-     return node;
-   };
-   const figure = make('figure');
-   const map = svg('svg', {viewBox:'0 0 260 320', 'aria-hidden':'true', focusable:'false'});
-   map.append(svg('use', {href:'#body-silhouette', class:'summary-silhouette'}));
-   map.append(svg('use', {href:side === 'front' ? '#body-face-detail' : '#body-spine-detail', class:'summary-map-detail'}));
-   for (const [name, x, y] of regions[side]){
-     const number = areas.indexOf(name) + 1;
-     if (!number) continue;
-     map.append(svg('circle', {cx:x * 2.6, cy:y * 3.2, r:15}));
-     const marker = svg('text', {x:x * 2.6, y:y * 3.2, 'text-anchor':'middle', 'dominant-baseline':'central'});
-     marker.textContent = String(number);
-     map.append(marker);
-   }
-   figure.append(map, make('figcaption', label));
-   return figure;
- }
 
  function render(){
    if (!open || !currentSession) return;
@@ -144,7 +147,7 @@ function initConsultationSummary({get, regions}){
      const maps = make('div');
      maps.className = 'summary-body-maps';
      for (const side of ['front', 'back']){
-       if (regions[side].some(([name]) => report.bodyAreas.includes(name))) maps.append(drawMap(side, report.bodyAreas, t[side]));
+       if (regions[side].some(([name]) => report.bodyAreas.includes(name))) maps.append(createCompactBodyMap(regions[side], side, report.bodyAreas, t[side]));
      }
      const table = make('table');
      const head = make('thead');
@@ -198,7 +201,7 @@ function initConsultationSummary({get, regions}){
    render();
  }
  function update(session, sessions){
-   availableSessions = sessions;
+   availableSessions = sessions.filter(record => record.status !== 'pending');
    if (session !== currentSession){
      currentSession = session;
      displayedSession = session;
@@ -207,7 +210,7 @@ function initConsultationSummary({get, regions}){
      ui('content').replaceChildren();
      ui('history').replaceChildren();
    }
-   ui('generate').disabled = !session;
+   ui('generate').disabled = !session || session.status === 'pending';
    ui('generate').textContent = session?.status === 'active' ? 'Preview draft summary' : 'Generate Consultation Summary';
    ui('panel').hidden = !open;
    render();
@@ -224,12 +227,14 @@ function initConsultationSummary({get, regions}){
    displayedSession = availableSessions.find(session => session.id === ui('history').value) || currentSession;
    changeLanguage(displayedSession.patientLanguage);
  };
- ui('generate').onclick = () => {
-   if (!currentSession) return;
+ function openRecord(record){
+   if (!record || record.status === 'pending') return;
+   if (record.status === 'ended') record.summaryGeneratedAt ??= new Date().toISOString();
    open = true;
-   displayedSession = currentSession;
+   displayedSession = record;
    update(currentSession, availableSessions);
    ui('title').focus();
- };
- return {update};
+ }
+ ui('generate').onclick = () => openRecord(currentSession);
+ return {update, openRecord};
 }

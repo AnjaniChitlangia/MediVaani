@@ -1,6 +1,28 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MediVaani | Home care companion</title>
 <style>
+
+.grid.dashboard-stats{grid-template-columns:repeat(3,minmax(0,1fr));margin-block:16px}
+.dashboard-stats .panel{margin:0;padding:14px}
+.dashboard-stats p{margin:0;color:var(--green);font-size:1.6rem;font-weight:800}
+.dashboard-workspace{display:grid;grid-template-columns:minmax(240px,1fr) minmax(0,2fr);gap:16px}
+.dashboard-workspace .panel,.dashboard-workspace p,.dashboard-stats h3{overflow-wrap:anywhere}
+.dashboard-workspace label{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;min-width:0}
+.dashboard-workspace :is(input,textarea,select){width:100%;min-width:0;min-height:44px;padding:8px;border:1px solid #b6cdc1;border-radius:8px;color:inherit;font:inherit}
+.dashboard-workspace textarea{resize:vertical}
+.dashboard-workspace button,.dashboard-controls button{min-height:44px}
+.dashboard-controls button:disabled,.dashboard-workspace button:disabled{opacity:.65;cursor:default}
+.dashboard-filters,.dashboard-follow-form{display:grid;gap:9px}
+.dashboard-list,.dashboard-messages,.dashboard-symptoms{list-style:none;padding:0;margin:12px 0}
+.dashboard-list li,.dashboard-messages li{border-bottom:1px solid var(--border);padding:10px 0}
+.dashboard-list p,.dashboard-messages span,.dashboard-messages small{display:block;margin:4px 0;white-space:pre-wrap}
+.dashboard-list button[aria-pressed="true"]{background:var(--mint);border-color:var(--green)}
+.dashboard-symptoms{display:flex;gap:8px;flex-wrap:wrap}
+.dashboard-symptoms li{display:flex;align-items:center;gap:6px;padding:6px;border-radius:8px;background:var(--mint)}
+.dashboard-symptoms svg{display:block;width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.dashboard-subsection{border-top:1px solid var(--border);margin-top:16px;padding-top:13px}
+@media(max-width:760px){.dashboard-workspace{grid-template-columns:minmax(0,1fr)}.grid.dashboard-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 .summary-panel h4{margin:16px 0 7px;color:var(--green)}
 .summary-panel dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:5px 12px;margin:8px 0 14px}
 .summary-panel dd{margin:0;white-space:pre-wrap;font-weight:500}
@@ -83,7 +105,7 @@
 <div class="grid"><article class="card"><div class="icon" data-icon="file"></div><h3>Upload a prescription</h3><p>Open a prescription photo or PDF for review on this device.</p><button class="soft" data-go="upload">Open upload</button></article><article class="card"><div class="icon" data-icon="sound"></div><h3>Understand your care plan</h3><p>Read or listen to a sample plan in your preferred language.</p><button class="soft" data-go="plan">Open care plan</button></article><article class="card"><div class="icon" data-icon="pulse"></div><h3>Check your symptoms</h3><p>Compare cold and flu patterns and check when to seek help.</p><button class="soft" data-go="symptoms">Open symptom checker</button></article></div>
 </section>
 <section id="upload" data-page hidden><div class="section-head"><div><h2>Upload a prescription</h2><p class="sub">Open a photo or PDF and keep the original visible as you review it.</p></div></div><div class="panel"><p class="notice">The file stays in this browser session. This prototype previews files. The care plan uses a separate fictional example.</p><div class="drop"><label for="rx"><strong>Choose a prescription file</strong></label><br><input id="rx" type="file" accept="image/png,image/jpeg,image/webp,application/pdf"></div><p id="file-status" role="status"></p><div id="preview"></div><div class="row"><button class="soft" id="clear-file" hidden>Remove file</button><button class="primary" data-go="plan">Open sample care plan</button></div></div></section>
-<section id="plan" data-page hidden><div class="section-head"><div><h2>Understand your care plan</h2><p class="sub">Read or listen in your preferred language.</p></div><label>Language <select id="language"><option value="en-IN">English</option><option value="hi-IN">हिन्दी</option><option value="ta-IN">தமிழ்</option><option value="kn-IN">ಕನ್ನಡ</option></select></label></div><div class="split"><article class="panel"><p class="notice">Fictional example for demonstration only.</p><dl id="plan-text"></dl><div class="row"><button id="speak" class="primary">Listen to plan</button><button id="stop" class="soft">Stop audio</button></div><p id="voice-status" role="status"></p></article><article class="panel"><h3>Sample dose reminder</h3><p class="sub">Try a spoken reminder here. The prototype simulates a call in your browser.</p><div class="row" style="margin:14px 0"><label>Reminder time <input type="time" id="dose-time" value="08:00"></label><button class="soft" id="schedule">Set reminder</button><button class="soft" id="call">Preview reminder</button></div><p id="reminder" role="status">Keep this tab open for scheduled reminders.</p><div class="row"><button class="primary" data-dose="Taken">Mark taken</button><button class="soft" data-dose="Missed">Mark missed</button></div></article></div></section>
+<section id="plan" data-page hidden><div class="section-head"><div><h2>Understand your care plan</h2><p class="sub">Read or listen in your preferred language.</p></div><label>Language <select id="language"><option value="en-IN">English</option><option value="hi-IN">हिन्दी</option><option value="ta-IN">தமிழ்</option><option value="kn-IN">ಕನ್ನಡ</option></select></label></div><div class="split"><article class="panel"><p class="notice">Fictional example for demonstration only.</p><dl id="plan-text"></dl><div class="row"><button id="speak" class="primary">Listen to plan</button><button id="stop" class="soft">Stop audio</button></div><p id="voice-status" role="status"></p></article><article class="panel"><h3>Sample dose reminder</h3><p class="sub">Try a spoken reminder here. The prototype simulates a call in your browser.</p><p class="sub" id="plan-patient"></p><div class="row" style="margin:14px 0"><label>Reminder time <input type="time" id="dose-time" value="08:00"></label><button class="soft" id="schedule">Set reminder</button><button class="soft" id="call">Preview reminder</button></div><p id="reminder" role="status">Keep this tab open for scheduled reminders.</p><div class="row"><button class="primary" data-dose="Taken">Mark taken</button><button class="soft" data-dose="Missed">Mark missed</button></div></article></div></section>
 <section id="symptoms" data-page hidden><div class="section-head"><div><h2>Check your symptoms</h2><p class="sub">Explore common symptom patterns and get guidance on when to seek care.</p></div></div><form id="assessment" class="panel" novalidate><div class="notice" style="margin-top:0"><div class="row"><label>Patient profile <select id="profile-select"><option value="0">Patient 1</option></select></label><label>New profile name <input id="profile-name" type="text" maxlength="40" placeholder="Nickname" style="width:10rem;padding:8px;border:1px solid #b6cdc1;border-radius:8px"></label><button type="button" class="soft" id="profile-add">Add profile</button></div><p class="sub">Use nicknames. Profiles are kept in this tab and cleared when you reload or close it.</p><p class="sub" id="profile-status" role="status"></p></div>
 <fieldset class="body-map" aria-describedby="body-map-help">
   <legend>Where do you feel discomfort?</legend>
@@ -162,7 +184,106 @@
   <p class="sub" id="visual-review"></p>
 </section>
 <h3>How are you feeling?</h3><div class="row" id="features"></div><h3 style="margin-top:18px">Warning signs and risk factors</h3><div class="row"><label class="chip"><input type="checkbox" id="red"> Trouble breathing, persistent chest pain, or confusion</label><label class="chip"><input type="checkbox" id="soon"> Worsening symptoms or fever lasting over 4 days</label></div><fieldset style="margin:18px 0;border:1px solid var(--border);border-radius:10px;padding:14px"><legend><strong>Health profile</strong></legend><p class="sub">These answers stay on this page and help tailor the care guidance.</p><div class="row" style="margin:12px 0"><label>Age in years <input id="patient-age" type="number" min="0" max="130" step="1" required style="width:6rem;padding:8px;border:1px solid #b6cdc1;border-radius:8px"></label><label>Sex <select id="patient-sex" required><option value="">Select</option><option>Female</option><option>Male</option><option>Intersex</option><option>Prefer not to say</option></select></label></div><p class="sub" style="margin-bottom:8px">Select any that apply.</p><div class="row"><label class="chip"><input type="checkbox" id="bp"> High blood pressure</label><label class="chip"><input type="checkbox" id="low-sugar"> History of low blood sugar</label><label class="chip"><input type="checkbox" id="diabetes"> Diabetes</label><label class="chip"><input type="checkbox" id="prediabetes"> Prediabetes</label><label class="chip"><input type="checkbox" id="chronic"> Asthma, chronic lung, heart or kidney disease, or weakened immunity</label><label class="chip"><input type="checkbox" id="pregnancy"> Pregnant or within 2 weeks after pregnancy</label><label class="chip"><input type="checkbox" id="breastfeeding"> Breastfeeding</label><label class="chip"><input type="checkbox" id="medicine-history"> Current medicines, medicine allergies, or other health conditions</label><label class="chip"><input type="checkbox" id="unknown-history"> Unsure about medical history</label></div></fieldset><button class="primary" style="margin-top:16px">Check next steps</button></form><article id="result" class="panel" aria-live="polite" hidden></article><article class="panel"><h3>Model training lab</h3><p>Train a small classifier on fictional cases. Its match scores describe the training exercise and have no clinical meaning.</p><button class="soft" id="train">Train demo model</button> <span id="train-status" role="status"></span></article></section>
-<section id="hospital" data-page hidden><div class="section-head"><div><h2>Care team dashboard</h2><p class="sub">One fictional patient · updates from this browser.</p></div><button class="soft" data-go="plan">Open patient view</button></div><div class="grid"><article class="panel"><h3>Patient</h3><p>Demo patient</p></article><article class="panel"><h3>Dose status</h3><p id="dose-status"></p></article><article class="panel"><h3>Missed-dose alert</h3><p id="alert" role="status"></p></article></div><div class="panel"><h3>Recent activity</h3><ul id="history"></ul><button class="soft" id="reset">Reset demo activity</button></div></section>
+
+<section id="hospital" data-page hidden aria-labelledby="dashboard-title">
+  <div class="section-head"><div><h2 id="dashboard-title">Doctor dashboard</h2>
+    <p class="sub">Care team demo · use fictional details. Follow-ups are records only and do not book appointments.</p>
+  </div><button type="button" class="soft" data-go="plan">Open patient view</button></div>
+  <div class="row dashboard-controls">
+    <button type="button" class="soft" id="dashboard-seed">Load fictional patients</button>
+    <button type="button" class="soft" id="dashboard-reset">Reset demo data</button>
+  </div>
+  <div class="notice" id="dashboard-confirm-reset" hidden>
+    <p>Clear all demo profiles, consultations, follow-ups and medication activity on this device?</p>
+    <div class="row dashboard-controls"><button type="button" class="soft" id="dashboard-keep-data">Keep data</button>
+      <button type="button" class="primary" id="dashboard-clear-data">Clear demo data</button></div>
+  </div>
+  <p class="sub" id="dashboard-feedback" role="status"></p>
+  <div class="grid dashboard-stats">
+<article class="panel"><h3>Demo patients</h3><p id="dashboard-total">0</p></article>
+<article class="panel"><h3>Completed consultations</h3><p id="dashboard-ended">0</p></article>
+<article class="panel"><h3>Pending consultations</h3><p id="dashboard-pending">0</p></article>
+<article class="panel"><h3>In progress</h3><p id="dashboard-active">0</p></article>
+<article class="panel"><h3>Upcoming follow-ups</h3><p id="dashboard-upcoming">0</p></article>
+<article class="panel"><h3>Patient-linked medication events</h3><p id="dashboard-doses">0</p></article>
+
+  </div>
+  <ul id="dashboard-upcoming-list" aria-label="Upcoming recorded follow-ups" hidden></ul>
+  <div class="dashboard-workspace">
+    <article class="panel" aria-labelledby="dashboard-list-title">
+      <h3 id="dashboard-list-title">Patients</h3>
+      <div class="dashboard-filters">
+        <label>Search nickname or ID<input type="search" id="dashboard-search" autocomplete="off"></label>
+        <label>Language<select id="dashboard-language"><option value="">All languages</option></select></label>
+        <label>Consultation status<select id="dashboard-status-filter">
+          <option value="">All statuses</option><option value="none">No consultation</option><option value="pending">Pending</option>
+          <option value="active">In progress</option><option value="ended">Completed</option>
+        </select></label>
+        <label>Sort by<select id="dashboard-sort"><option value="activity">Recent activity</option><option value="name">Nickname</option></select></label>
+      </div>
+      <p class="sub" id="dashboard-patient-count" role="status"></p>
+      <ul class="dashboard-list" id="dashboard-patient-list"></ul>
+    </article>
+    <div>
+      <article class="panel" aria-labelledby="dashboard-patient-heading">
+        <h3 id="dashboard-patient-heading" tabindex="-1"></h3>
+        <p id="dashboard-patient-meta"></p>
+        <p class="sub" id="dashboard-health"></p><p id="dashboard-patient-additional"></p>
+        <button type="button" class="soft" data-go="symptoms">Open patient symptoms</button>
+        <section class="dashboard-subsection"><h3>Body map assessment</h3>
+          <p id="dashboard-discomfort"></p>
+          <div class="summary-body-maps" id="dashboard-body-maps"></div>
+          <ol id="dashboard-body-regions"></ol>
+        </section>
+        <section class="dashboard-subsection"><h3>Reported symptoms</h3>
+          <ul class="dashboard-symptoms" id="dashboard-symptom-list"></ul>
+          <p id="dashboard-questionnaire"></p><p class="sub" id="dashboard-warnings"></p>
+        </section>
+      </article>
+      <article class="panel" aria-labelledby="dashboard-record-heading">
+        <h3 id="dashboard-record-heading">Consultations and summaries</h3>
+        <label>Consultation record<select id="dashboard-records"></select></label>
+        <p id="dashboard-record-status"></p><p id="dashboard-record-date"></p><p id="dashboard-record-languages"></p>
+        <div class="row">
+          <button type="button" class="soft" id="dashboard-queue">Mark pending</button>
+          <button type="button" class="primary" id="dashboard-start">Start consultation</button>
+          <button type="button" class="soft" id="dashboard-open">Open record</button>
+          <button type="button" class="soft" id="dashboard-summary">Open multilingual summary</button>
+          <button type="button" class="soft" id="dashboard-review">Mark summary reviewed</button>
+        </div>
+        <p class="sub" id="dashboard-review-status"></p>
+        <p><strong>Doctor notes</strong><br><span id="dashboard-record-notes"></span></p>
+        <details><summary>Conversation history</summary><ol class="dashboard-messages" id="dashboard-messages"></ol></details>
+      </article>
+      <article class="panel" aria-labelledby="dashboard-follow-heading">
+        <h3 id="dashboard-follow-heading">Recorded follow-up</h3>
+        <p id="dashboard-record-instructions"></p><p class="sub" id="dashboard-follow-state"></p>
+        <form class="dashboard-follow-form" id="dashboard-follow-form">
+          <label>Follow-up date<input type="date" id="dashboard-follow-date" required></label>
+          <label>Follow-up note<textarea id="dashboard-follow-note" maxlength="600" rows="2"></textarea></label>
+          <div class="row">
+            <button type="submit" class="primary" id="dashboard-follow-save">Save demo follow-up</button>
+            <button type="button" class="soft" id="dashboard-follow-complete">Mark follow-up complete</button>
+          </div>
+        </form>
+      </article>
+      <article class="panel" aria-labelledby="dashboard-medication-title">
+        <h3 id="dashboard-medication-title">Medication activity</h3>
+        <p id="dose-status"></p><p id="alert" role="status"></p>
+        <p id="dashboard-adherence"></p>
+        <p class="sub">Adherence is taken events divided by recorded taken and missed events. It covers the most recent 20 events.</p>
+        <ul id="history"></ul>
+        <button type="button" class="soft" id="reset">Reset demo activity</button>
+        <details class="dashboard-subsection" id="dashboard-legacy" hidden>
+          <summary>Older medication events without a patient ID</summary>
+          <p id="dashboard-legacy-alert"></p>
+          <ul id="dashboard-legacy-list"></ul>
+        </details>
+      </article>
+      <article class="panel"><h3>Recent patient activity</h3><ol id="dashboard-activity"></ol></article>
+    </div>
+  </div>
+</section>
 <section id="consultation" data-page hidden>
 
 <div class="section-head"><h2>Bilingual doctor–patient consultation</h2></div>
@@ -183,7 +304,7 @@
       <button id="consult-exit-sample" type="button" class="soft" hidden>Exit sample</button>
       <button id="consult-next" type="button" class="primary" hidden>Next message</button>
     </div>
-    <p class="sub" id="consult-session-state" role="status"></p>
+    <p class="sub" id="consult-session-state" role="status" tabindex="-1"></p>
     <p class="sub" id="consult-sample-step" role="status"></p>
   </div>
   <div class="split" aria-label="Consultation roles">
@@ -272,11 +393,14 @@
 <script src="/symptom-report.js"></script>
 <script src="/consultation.js"></script>
 <script src="/consultation-summary.js"></script>
+<script src="/doctor-dashboard.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const paths = {pulse:'<path d="M2 12h5l3-6 4 12 3-6h5"/>',file:'<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/>',sound:'<path d="M3 9v6h4l5 4V5L7 9zm13 0a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/>'};
 document.querySelectorAll('[data-icon]').forEach(node => node.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[node.dataset.icon]+'</svg>');
 let consultation;
+let dashboard;
+let consultationNavigation;
 function showPage(){
  const page = document.querySelector('[data-page][id="'+(location.hash.slice(1).match(/^[a-z]+$/)?.[0] || 'home')+'"]')?.id || 'home';
  document.querySelectorAll('[data-page]').forEach(section => section.hidden = section.id !== page);
@@ -284,9 +408,19 @@ function showPage(){
    if(button.dataset.go === page || (page === 'plan' && button.dataset.go === 'upload')) button.setAttribute('aria-current','page');
    else button.removeAttribute('aria-current');
  });
- if (page === 'consultation') consultation?.refresh();
- else consultation?.pause();
  window.scrollTo(0,0);
+ if (page === 'consultation'){
+   if (consultationNavigation){
+     const {id,action} = consultationNavigation;
+     consultationNavigation = undefined;
+     consultation?.openRecord(id, action);
+   } else consultation?.refresh();
+ }
+ else consultation?.pause();
+ if (page === 'hospital' && dashboard) {
+   renderLog();
+   dashboard.refresh();
+ }
 }
 document.querySelectorAll('[data-go]').forEach(button => button.onclick = () => location.hash = button.dataset.go);
 addEventListener('hashchange',showPage);
@@ -372,38 +506,66 @@ function speak(value, {
 function setCareLanguage(){
  renderPlan();
  symptomReport?.setLanguage($('language').value);
+ profiles[activeProfile].preferredLanguage = $('language').value;
 }
 $('language').onchange=setCareLanguage;
 $('speak').onclick=()=>speak(currentPlan().slice(0,3).map(parts=>parts.join('. ')).join('. '));
 $('stop').onclick=()=>{window.speechSynthesis?.cancel(); $('voice-status').textContent='Audio stopped.';};
 renderPlan();
 
-let log=[];
-try {const saved=JSON.parse(localStorage.getItem('medivaani-demo') || '[]'); if(Array.isArray(saved)) log=saved;} catch {}
+
+let log = [];
+function readMedicationLog(value){
+ try {
+   const events = JSON.parse(value || '[]');
+   return Array.isArray(events) ? events.filter(event => event && ['Taken','Missed'].includes(event.status) && Number.isFinite(event.time)) : [];
+ } catch { return []; }
+}
+try {log = readMedicationLog(localStorage.getItem('medivaani-demo'));} catch {}
+const medicationEvents = patient => patient.id === 'patient-1' ? log.filter(event => event.patientId === patient.id) : (patient.medicationEvents || []);
+const legacyMedicationEvents = () => log.filter(event => !event.patientId);
 function renderLog(){
- $('dose-status').textContent=log[0]?.status || 'Awaiting update';
- $('alert').textContent=log[0]?.status === 'Missed' ? 'A dose was marked missed. Check in with the patient.' : 'No active alerts';
- $('alert').classList.toggle('urgent',log[0]?.status === 'Missed');
- $('history').replaceChildren(...(log.length ? log : [{status:'No activity yet'}]).map(item => {
-   const li=document.createElement('li');
-   li.textContent=item.time ? item.status+' · '+new Date(item.time).toLocaleString() : item.status;
+ const patient = profiles[activeProfile];
+ const events = medicationEvents(patient);
+ const latest = events[0];
+ $('dose-status').textContent = latest ? 'Latest dose: ' + latest.status + ' · ' + new Date(latest.time).toLocaleString()
+   : 'No medication activity recorded';
+ $('alert').textContent = latest?.status === 'Missed' ? 'A dose was marked missed. Check in with the patient.' : 'No active alerts';
+ $('alert').classList.toggle('urgent',latest?.status === 'Missed');
+ $('history').replaceChildren(...events.map(item => {
+   const li = document.createElement('li');
+   li.textContent = item.status + ' · ' + new Date(item.time).toLocaleString();
    return li;
  }));
 }
-function saveLog(){try{localStorage.setItem('medivaani-demo',JSON.stringify(log));}catch{} renderLog();}
+function storeMedicationLog(){try{localStorage.setItem('medivaani-demo',JSON.stringify(log));}catch{}}
 addEventListener('storage',event=>{
  if(event.key==='medivaani-demo'){
-   try {log=JSON.parse(event.newValue || '[]'); renderLog();} catch {}
+   log = readMedicationLog(event.newValue);
+   renderLog();
+   dashboard.refresh();
  }
 });
 document.querySelectorAll('[data-dose]').forEach(button => button.onclick = () => {
- log.unshift({status:button.dataset.dose,time:Date.now()});
- log=log.slice(0,20);
- saveLog();
- $('reminder').textContent='Dose marked '+button.dataset.dose.toLowerCase()+'. The demo dashboard has been updated.';
+ const patient = profiles[activeProfile];
+ const events = [{patientId:patient.id,status:button.dataset.dose,time:Date.now()}, ...medicationEvents(patient)].slice(0,20);
+ if (patient.id === 'patient-1'){
+   log = [...events, ...legacyMedicationEvents()];
+   storeMedicationLog();
+ } else patient.medicationEvents = events;
+ renderLog();
+ dashboard.refresh();
+ $('reminder').textContent='Dose marked '+button.dataset.dose.toLowerCase()+'. The demo dashboard has been updated for '+patient.name+'.';
 });
-$('reset').onclick=()=>{log=[];saveLog();};
-renderLog();
+$('reset').onclick=()=>{
+ const patient = profiles[activeProfile];
+ if (patient.id === 'patient-1'){
+   log = legacyMedicationEvents();
+   storeMedicationLog();
+ } else patient.medicationEvents = [];
+ renderLog();
+ dashboard.refresh();
+};
 let timer;
 function remind(){
  $('reminder').textContent=currentPlan()[3][1];
@@ -545,7 +707,18 @@ showBodyView('front');
 
 const historyFields=['bp','low-sugar','diabetes','prediabetes','chronic','pregnancy','breastfeeding','medicine-history','unknown-history'];
 const consultationDetailFields = ['intensity', 'duration', 'discomfort', 'additional'];
-const profiles=[{id:'patient-1',name:'Patient 1',age:'',sex:'',conditions:[]}];
+const initialPatient = () => ({id:'patient-1',name:'Patient 1',age:'',sex:'',conditions:[],createdAt:Date.now()});
+const profiles=[initialPatient()];
+let nextPatientId = 1;
+function appendProfile(name, values = {}){
+ const patient = {id:'patient-' + ++nextPatientId,name,age:'',sex:'',conditions:[],createdAt:Date.now(),...values};
+ const index = profiles.push(patient) - 1;
+ const option = document.createElement('option');
+ option.value = String(index);
+ option.textContent = patient.name;
+ $('profile-select').append(option);
+ return index;
+}
 let activeProfile=0;
 
 function saveProfile(){
@@ -553,6 +726,8 @@ function saveProfile(){
  profile.age=$('patient-age').value;
  profile.sex=$('patient-sex').value;
  profile.conditions=historyFields.filter(id=>$(id).checked);
+ profile.questionnaireSnapshot = features.flatMap((_, index) => $('symptom-' + index).checked ? [index] : []);
+ profile.warningSnapshot = [...($('red').checked ? [6] : []), ...($('soon').checked ? [7] : [])];
  profile.consultationDetails = Object.fromEntries(consultationDetailFields.map(key => [key, $('patient-' + key).value.trim()]));
 }
 
@@ -560,6 +735,9 @@ function switchProfile(index){
  if(index===activeProfile) return;
  saveProfile();
  symptomReport.saveDraft();
+ activateProfile(index);
+}
+function activateProfile(index){
  activeProfile=index;
  const profile=profiles[index];
  $('patient-age').value=profile.age;
@@ -575,6 +753,8 @@ function switchProfile(index){
  $('result').hidden=true;
  $('profile-select').value=String(index);
  consultation.refresh();
+ $('plan-patient').textContent = 'Recording dose activity for ' + profile.name + '.';
+ renderLog();
  $('profile-status').textContent='Active profile: '+profile.name+'. Body map selections cleared.';
 }
 
@@ -590,11 +770,7 @@ function addProfile(){
    $('profile-status').textContent='That nickname is already in use. Choose another.';
    return;
  }
- const index=profiles.push({id:'patient-' + (profiles.length + 1),name,age:'',sex:'',conditions:[]})-1;
- const option=document.createElement('option');
- option.value=String(index);
- option.textContent=name;
- $('profile-select').append(option);
+ const index=appendProfile(name);
  $('profile-name').value='';
  switchProfile(index);
  $('patient-age').focus();
@@ -659,31 +835,72 @@ symptomReport = initSymptomReport({
    setCareLanguage();
  }
 });
+
+function readPatientIntake(profile, review = false){
+ const live = profile === profiles[activeProfile];
+ const current = live ? symptomReport.report() : null;
+ const last = profile.consultation?.sessions.at(-1)?.patientReport;
+ const report = profile.savedSymptomReport ??
+   (current && (!review || current.symptoms.length || current.bodyAreas.length) ? current : last) ??
+   {bodyAreas:[],symptoms:(profile.visualDraft || []).map(id => ({id,bodyArea:null}))};
+ const detail = key => live ? $('patient-' + key).value.trim() : profile.consultationDetails?.[key] || '';
+ const intensity = detail('intensity');
+ const conditions = live ? historyFields.filter(id => $(id).checked) : profile.conditions;
+ const questions = live ? features.flatMap((_, index) => $('symptom-' + index).checked ? [index] : []) : [];
+ const warnings = live ? [...($('red').checked ? [6] : []), ...($('soon').checked ? [7] : [])] : [];
+ return {
+   nickname:profile.name, age:live ? $('patient-age').value : profile.age, sex:live ? $('patient-sex').value : profile.sex,
+   conditions:conditions.map(id => $(id).parentElement?.textContent.trim() || id),
+   painIntensity:/^(?:[0-9]|10)$/.test(intensity) ? intensity : '',
+   duration:detail('duration'), discomfort:detail('discomfort'), additional:detail('additional'),
+   bodyAreas:[...report.bodyAreas],
+   regionIntensity:Object.fromEntries(report.bodyAreas.filter(name => profile.regionIntensity?.[name] != null)
+     .map(name => [name, profile.regionIntensity[name]])),
+   questionnaire:live && (!review || questions.length) ? questions : profile.questionnaireSnapshot || profile.visualQuestionnaire || [],
+   warningSigns:live && (!review || warnings.length) ? warnings : profile.warningSnapshot || [],
+   symptoms:report.symptoms.map(item => ({...item, label:visualSymptoms.find(([id]) => id === item.id)[1]}))
+ };
+}
+
 consultation = initConsultation({
  get:$,
  patient:() => profiles[activeProfile],
  defaultLanguage:() => $('language').value,
- summary:initConsultationSummary({get:$, regions:bodyRegions}),
- speak,
- readReport:() => {
-   const profile = profiles[activeProfile];
-   const report = profile.savedSymptomReport ?? symptomReport.report();
-   const intensity = $('patient-intensity').value.trim();
-   const validIntensity = /^(?:[0-9]|10)$/.test(intensity);
-   return {
-     nickname:profile.name, age:$('patient-age').value, sex:$('patient-sex').value,
-     conditions:historyFields.filter(id => $(id).checked).map(id => $(id).parentElement?.textContent.trim() || id),
-     painIntensity:validIntensity ? intensity : '',
-     duration:$('patient-duration').value.trim(), discomfort:$('patient-discomfort').value,
-     additional:$('patient-additional').value.trim(),
-     bodyAreas:[...report.bodyAreas],
-     regionIntensity:Object.fromEntries(report.bodyAreas.filter(name => profile.regionIntensity?.[name] != null)
-       .map(name => [name, profile.regionIntensity[name]])),
-     questionnaire:features.flatMap((_, index) => $('symptom-' + index).checked ? [index] : []),
-     warningSigns:[...($('red').checked ? [6] : []), ...($('soon').checked ? [7] : [])],
-     symptoms:report.symptoms.map(item => ({...item, label:visualSymptoms.find(([id]) => id === item.id)[1]}))
-   };
+ summary:initConsultationSummary({get:$, regions:bodyRegions}), speak,
+ readReport:() => readPatientIntake(profiles[activeProfile])
+});
+dashboard = initDoctorDashboard({
+ get:$, profiles, regions:bodyRegions, questionnaire:features,
+ activePatient:() => profiles[activeProfile],
+ selectPatient:patient => switchProfile(profiles.indexOf(patient)),
+ readIntake:profile => readPatientIntake(profile, true), medication:medicationEvents, legacyMedication:legacyMedicationEvents,
+ consultation,
+ openConsultation:(id, action) => {
+   consultationNavigation = {id,action};
+   location.hash = 'consultation';
+ },
+ loadFictionalProfiles:() => [
+   ['Asha (fictional)', 'hi-IN','32','stomach-pain','Abdomen'],
+   ['Kavin (fictional)', 'ta-IN','41','joint-pain','Legs or feet'],
+   ['Ananya (fictional)', 'kn-IN','27','headache','Head']
+ ].filter(([name]) => !profiles.some(profile => profile.name === name)).map(([name,locale,age,id,bodyArea]) =>
+   appendProfile(name, {age,consultation:createConsultationState(locale),
+     savedSymptomReport:{bodyAreas:[bodyArea],symptoms:[{id,bodyArea}]}})).length,
+ resetDemo:() => {
+   profiles.splice(0, profiles.length, initialPatient());
+   const option = document.createElement('option');
+   option.value = '0';
+   option.textContent = profiles[0].name;
+   $('profile-select').replaceChildren(option);
+   $('profile-name').value = '';
+   log = [];
+   storeMedicationLog();
+   clearTimeout(timer);
+   $('reminder').textContent = 'Keep this tab open for scheduled reminders.';
+   activateProfile(0);
  }
 });
+$('plan-patient').textContent = 'Recording dose activity for ' + profiles[activeProfile].name + '.';
+renderLog();
 </script>
 </html>

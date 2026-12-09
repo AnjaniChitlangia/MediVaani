@@ -26,6 +26,11 @@ const consultationSample = ['stomach','duration','two-days','location','abdomen'
 const consultationPhrase = (key, language) => consultationPhrases[key][Object.keys(consultationLanguages).indexOf(language)];
 const normalizeConsultationText = text => text.normalize().trim().replace(/\s+/gu, ' ').replace(/[.!?।]+$/u, '').toLowerCase();
 const newConsultationDrafts = () => ({patient:'', doctor:''});
+const createConsultationState = patientLanguage => ({
+ languages:{patient:patientLanguage, doctor:'en-IN'}, drafts:newConsultationDrafts(), sessions:[]
+});
+const consultationStatusLabel = status => ({pending:'Pending', active:'In progress', ended:'Completed'}[status] || 'No consultation');
+let nextConsultationId = 0;
 
 function initConsultation({get, patient, readReport, speak, defaultLanguage, summary}){
  const ui = name => get('consult-' + name);
@@ -36,25 +41,38 @@ function initConsultation({get, patient, readReport, speak, defaultLanguage, sum
  let owner;
  let recognition;
  let voiceCheck = 0;
- let consultationNumber = 0;
+ let viewedId;
 
  function profileState(){
-   return owner.consultation ??= {
-     languages:{patient:defaultLanguage(), doctor:'en-IN'}, drafts:newConsultationDrafts(), sessions:[]
-   };
+   return owner.consultation ??= createConsultationState(defaultLanguage());
  }
  const state = () => sample || profileState();
- const session = () => state().sessions.at(-1);
+ const session = () => state().sessions.find(item => item.id === viewedId) || state().sessions.at(-1);
  const active = () => session()?.status === 'active';
 
- function begin(){
+ function createRecord(status){
    const date = new Date().toISOString();
-   state().sessions.push({
-     id:'consultation-' + ++consultationNumber, patientId:sample ? 'sample-patient' : owner.id,
-     doctorId:demoDoctor.id, startedAt:date, endedAt:null,
+   const record = {
+     id:'consultation-' + ++nextConsultationId, patientId:sample ? 'sample-patient' : owner.id,
+     doctorId:demoDoctor.id, queuedAt:status === 'pending' ? date : null, startedAt:status === 'active' ? date : null, endedAt:null,
      patientLanguage:state().languages.patient, doctorLanguage:state().languages.doctor,
-     patientReport:sample ? sample.report : readReport(), messages:[], doctorEntries:{}, status:'active', simulated:!!sample
-   });
+     patientReport:sample ? sample.report : readReport(), messages:[], doctorEntries:{}, status, simulated:!!sample
+   };
+   state().sessions.push(record);
+   return record;
+ }
+
+ function begin(){
+   const existing = state().sessions.find(record => record.status !== 'ended');
+   const record = existing || createRecord('active');
+   viewedId = record.id;
+   if (record.status === 'pending'){
+     record.status = 'active';
+     record.startedAt = new Date().toISOString();
+     record.patientReport = readReport();
+     record.patientLanguage = state().languages.patient;
+     record.doctorLanguage = state().languages.doctor;
+   }
    render();
  }
 
@@ -180,10 +198,12 @@ function initConsultation({get, patient, readReport, speak, defaultLanguage, sum
  }
 
  function render(){
+   const current = session();
    const languages = state().languages;
    ui('patient-name').textContent = sample ? sample.report.nickname : owner.name;
    ui('doctor-name').textContent = demoDoctor.name + ' · ' + demoDoctor.specialty;
-   ui('session-state').textContent = session()?.status === 'ended' ? 'Consultation ended' : active() ? 'Consultation active' : 'Ready to start';
+   ui('session-state').textContent = current?.status === 'ended' ? 'Consultation ended' : active() ? 'Consultation active' :
+     current?.status === 'pending' ? 'Consultation pending' : 'Ready to start';
    ui('start').disabled = active() || !!sample;
    ui('end').disabled = !active() || !!sample;
    ui('swap').disabled = !!sample;
@@ -296,6 +316,7 @@ function initConsultation({get, patient, readReport, speak, defaultLanguage, sum
    const next = patient();
    if (owner !== next){
      sample = null;
+     viewedId = undefined;
      owner = next;
      resetControls();
    }
@@ -411,6 +432,7 @@ function initConsultation({get, patient, readReport, speak, defaultLanguage, sum
  };
  ui('sample').onclick = () => {
    resetControls();
+   viewedId = undefined;
    sample = {
      languages:{patient:'hi-IN', doctor:'en-IN'}, drafts:newConsultationDrafts(), sessions:[], step:0,
      report:{nickname:'Asha (fictional sample)', age:'32', sex:'', conditions:[],
@@ -434,9 +456,27 @@ function initConsultation({get, patient, readReport, speak, defaultLanguage, sum
  ui('exit-sample').onclick = () => {
    resetControls();
    sample = null;
+   viewedId = undefined;
    render();
    ui('sample').focus();
  };
  refresh();
- return {refresh, pause:resetControls};
+ return {
+   refresh, pause:resetControls,
+   queue(){
+     if (sample || state().sessions.some(record => record.status !== 'ended')) return;
+     viewedId = createRecord('pending').id;
+     render();
+   },
+   openRecord(id, action){
+     resetControls();
+     sample = null;
+     viewedId = id;
+     if (action === 'start') begin();
+     else render();
+     if (action === 'summary') summary?.openRecord(session());
+     else if (active()) field('patient', 'text').focus();
+     else ui('session-state').focus();
+   }
+ };
 }
