@@ -374,8 +374,8 @@ function initPrescriptionScanner({get, activePatient, language, changeLanguage, 
    ui('handoff').hidden = !record;
    ui('handoff-records').replaceChildren(...(record ? recordedPrescriptionRows(record) : []));
    const complete = record?.medications.every(item => ['dosage','frequency','timing','duration'].every(key => item.fields[key]));
-   ui('handoff-status').textContent = complete ? 'Reviewed fields available for reference. The sample timer is independent.' :
-     'Dose, frequency, timing, or duration is missing. This record cannot provide a reminder schedule.';
+   ui('handoff-status').textContent = complete ? 'Reviewed fields are available. Select the medication below and explicitly confirm its schedule.' :
+     'Dose, frequency, timing, or duration is missing. Verify and enter any missing details manually before activating a reminder.';
  }
 
  function render(){

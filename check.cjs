@@ -27,11 +27,17 @@ const consultationScript = fs.readFileSync(require('node:path').join(__dirname, 
 const summaryScript = fs.readFileSync(require('node:path').join(__dirname, 'consultation-summary.js'), 'utf8');
 const dashboardScript = fs.readFileSync(require('node:path').join(__dirname, 'doctor-dashboard.js'), 'utf8');
 const prescriptionScript = fs.readFileSync(require('node:path').join(__dirname, 'prescription-scanner.js'), 'utf8');
+const medicationScript = fs.readFileSync(require('node:path').join(__dirname, 'medication-reminders.js'), 'utf8');
+const html = fs.readFileSync(require('node:path').join(__dirname, 'index.html'), 'utf8');
+for (const [, key] of medicationScript.matchAll(/ui\('([^']+)'\)/g)){
+ assert.ok(html.includes('id="medication-' + key + '"'), 'Missing medication control: ' + key);
+}
 vm.runInNewContext(reportScript, context);
 vm.runInNewContext(consultationScript, context);
 vm.runInNewContext(summaryScript, context);
 vm.runInNewContext(dashboardScript, context);
 vm.runInNewContext(prescriptionScript, context);
+vm.runInNewContext(medicationScript, context);
 vm.runInNewContext(script,context);
 get('recent');
 get('rx').files=[{type:'image/png',name:'sample.png'}];
@@ -610,9 +616,9 @@ assert.equal(samplePrescription.medications[0].patientId, samplePrescription.pat
 const oldTime = get('dose-time').value;
 rx('to-reminder').onclick();
 assert.equal(rx('handoff').hidden, false);
-assert.match(rx('handoff-status').textContent, /cannot provide a reminder schedule/);
+assert.match(rx('handoff-status').textContent, /enter any missing details manually/);
 assert.equal(get('dose-time').value, oldTime);
-assert.equal(vm.runInNewContext('timer', context), undefined);
+assert.equal(vm.runInNewContext('profiles[activeProfile].reminderState.plans.length', context), 0);
 navigate('hospital');
 assert.match(visibleText(dash('prescriptions')), /Fictional sample prescription.*Confirmed in demo/);
 dash('prescriptions').children[0].children.at(-1).onclick();
@@ -630,6 +636,147 @@ rx('records').value = manualId;
 rx('records').onchange();
 assert.equal(activePrescription().sourceText, 'Example source text [unreadable]');
 console.log('Passed prescription formats, validation, preview, simulated extraction, manual review, language, audio, profile isolation, dashboard and reminder handoff checks.');
+
+const med = key => get('medication-' + key);
+const medicationState = () => vm.runInNewContext('profiles[activeProfile].reminderState', context);
+const medicationSubmit = () => med('form').onsubmit({preventDefault(){}});
+const planAction = (index, action) => med('plans').children[index].children[2].children[action].onclick();
+const setSchedule = (name, dose, date, clock, frequency, end = '') => {
+ med('name').value = name;
+ med('dosage').value = dose;
+ med('date').value = date;
+ get('dose-time').value = clock;
+ med('frequency').value = frequency;
+ med('end').value = end;
+};
+const dateIn = days => {
+ const day = new Date();
+ day.setDate(day.getDate() + days);
+ return [day.getFullYear(), day.getMonth() + 1, day.getDate()].map(n => String(n).padStart(2,'0')).join('-');
+};
+navigate('plan');
+assert.ok(med('source').children.some(option => option.value === samplePrescription.medications[0].id));
+med('source').value = samplePrescription.medications[0].id;
+med('source').onchange();
+assert.equal(med('name').value, 'Example Tablet (placeholder)');
+assert.equal(med('dosage').value, 'One tablet');
+assert.equal(get('dose-time').value, '');
+assert.equal(med('frequency').value, '');
+assert.match(med('source-reference').textContent, /frequency: Not recorded/);
+med('date').value = dateIn(1);
+get('dose-time').value = '08:00';
+med('frequency').value = 'once';
+medicationSubmit();
+assert.equal(medicationState().plans.length, 0);
+med('confirm').checked = true;
+medicationSubmit();
+const linkedPlan = medicationState().plans[0];
+assert.equal(linkedPlan.prescriptionId, samplePrescription.id);
+assert.equal(linkedPlan.medicationId, samplePrescription.medications[0].id);
+assert.equal(linkedPlan.frequency, 'once');
+assert.match(visibleText(med('upcoming')), /Example Tablet/);
+
+setSchedule('Fictional second reminder','Recorded demo dose',dateIn(1),'09:00','daily');
+med('confirm').checked = true;
+medicationSubmit();
+assert.equal(medicationState().plans.length, 1);
+med('end').value = dateIn(3);
+medicationSubmit();
+assert.equal(medicationState().plans.length, 2);
+assert.equal(medicationState().plans[1].frequency, 'daily');
+planAction(1, 1);
+assert.equal(medicationState().plans[1].paused, true);
+assert.doesNotMatch(visibleText(med('upcoming')), /second reminder/);
+planAction(1, 1);
+assert.equal(medicationState().plans[1].paused, false);
+planAction(1, 0);
+get('dose-time').value = '10:00';
+get('dose-time').oninput();
+assert.equal(med('confirm').checked, false);
+med('confirm').checked = true;
+medicationSubmit();
+assert.equal(medicationState().plans[1].time, '10:00');
+assert.equal(medicationState().plans.length, 2);
+assert.equal(medicationState().doses.filter(dose => dose.planId === medicationState().plans[1].id).length, 1);
+
+planAction(0, 2);
+planAction(0, 2);
+assert.equal(medicationState().doses.filter(dose => dose.demonstration).length, 1);
+assert.match(med('notice').textContent, /Demo notification/);
+assert.equal(med('banner').hidden, false);
+const actualDemoRow = () => med('history').children.find(row => visibleText(row).includes('Demo dose'));
+const setDemoStatus = status => {
+ const picker = actualDemoRow().children[1];
+ picker.value = status;
+ picker.onchange();
+};
+setDemoStatus('Missed');
+navigate('hospital');
+assert.match(visibleText(dash('missed-patients')), /Patient 1.*2 recorded missed doses/);
+assert.match(get('alert').textContent, /marked missed/);
+setDemoStatus('Taken');
+assert.match(dash('adherence').textContent, /50%/);
+setDemoStatus('Skipped');
+assert.match(dash('adherence').textContent, /1 skipped/);
+setDemoStatus('Taken');
+assert.equal(medicationState().doses.filter(dose => dose.demonstration)[0].status, 'Taken');
+assert.match(visibleText(dash('scheduled')), /Example Tablet/);
+assert.match(visibleText(get('history')), /Taken.*Example Tablet.*Demo dose/);
+planAction(0, 3);
+med('cancel-delete').onclick();
+assert.equal(medicationState().plans.length, 2);
+planAction(0, 3);
+med('confirm-delete').onclick();
+assert.equal(medicationState().plans.length, 1);
+assert.ok(medicationState().doses.some(dose => dose.planId === linkedPlan.id && dose.status === 'Taken'));
+
+get('profile-select').value = '1';
+get('profile-select').onchange();
+assert.equal(medicationState().plans.length, 0);
+assert.equal(med('banner').hidden, true);
+assert.doesNotMatch(visibleText(med('plans')), /second reminder/);
+get('profile-select').value = '0';
+get('profile-select').onchange();
+assert.equal(medicationState().plans.length, 1);
+planAction(0, 2);
+for (const [locale, expected] of [['hi-IN','डेमो सूचना'], ['ta-IN','மாதிரி அறிவிப்பு'], ['kn-IN','ಮಾದರಿ ಸೂಚನೆ'], ['en-IN','Demo notification']]){
+ get('language').value = locale;
+ get('language').onchange();
+ assert.match(med('notice').textContent, new RegExp(expected));
+}
+context.window.speechSynthesis.getVoices = () => [];
+med('listen').onclick();
+assert.match(med('audio-status').textContent, /voice is unavailable/);
+context.window.speechSynthesis.getVoices = () => [{lang:'en-IN',localService:true}];
+med('listen').onclick();
+assert.match(spoken.text, /Fictional second reminder/);
+med('dismiss-banner').onclick();
+navigate('plan');
+assert.equal(med('banner').hidden, true);
+
+const currentClock = new Date();
+const localMinute = [currentClock.getHours(), currentClock.getMinutes()].map(n => String(n).padStart(2, '0')).join(':');
+setSchedule('Due now fixture', 'Recorded demo dose', dateIn(0), localMinute, 'once');
+med('confirm').checked = true;
+medicationSubmit();
+assert.match(med('notice').textContent, /Medication reminder.*Due now fixture/);
+assert.match(visibleText(med('overdue')), /Due now fixture/);
+assert.equal(medicationState().doses.filter(dose => dose.name === 'Due now fixture')[0].status, 'Pending');
+
+vm.runInNewContext(`(() => {
+ for (const [frequency,endDate,count] of [['daily','2027-01-03',3],['weekly','2027-01-15',3]]){
+   const plan = {id:'recurrence-test', name:'Fictional', dosage:'Mock', nextDate:'2027-01-01',
+     frequency, endDate, time:'08:15', effectiveAt:0};
+   const state = {doses:[]};
+   const testTime = new Date('2027-01-15T09:00').getTime();
+   reconcileReminderPlan(state,plan,testTime);
+   reconcileReminderPlan(state,plan,testTime);
+   if (state.doses.length !== count || state.doses.some(dose => new Date(dose.dueAt).getHours() !== 8)){
+     throw new Error('Unexpected local recurrence for ' + frequency);
+   }
+ }
+})()`, context);
+console.log('Passed reminder scheduling, prescription confirmation, local recurrence, status correction, multilingual audio, profile isolation and dashboard checks.');
 
 async function checkLocalMicrophone(){
  let speechInput;
@@ -676,6 +823,26 @@ async function checkLocalMicrophone(){
  assert.match(consult('mic-status').textContent, /permission denied/);
  console.log('Passed mocked on-device microphone, draft correction, permission denial and copy checks.');
 
+ let requested = 0;
+ const notifications = [];
+ context.window.Notification = class {
+   static permission = 'default';
+   static async requestPermission(){ requested++; this.permission = 'granted'; return 'granted'; }
+   constructor(title, options){notifications.push({title,options});}
+ };
+ assert.equal(requested, 0);
+ med('allow-notifications').checked = true;
+ await med('allow-notifications').onchange();
+ assert.equal(requested, 1);
+ planAction(0, 2);
+ assert.equal(notifications.length, 1);
+ assert.doesNotMatch(notifications[0].options.body, /Fictional second reminder/);
+ med('allow-notifications').checked = false;
+ await med('allow-notifications').onchange();
+ planAction(0, 2);
+ assert.equal(notifications.length, 1);
+ console.log('Passed opt-in browser notification and non-identifying notification content checks.');
+
  context.clearTimeout = () => {};
  navigate('hospital');
  dash('reset').onclick();
@@ -688,6 +855,7 @@ async function checkLocalMicrophone(){
  assert.equal(dash('legacy').hidden, true);
  assert.equal(dash('adherence').textContent, 'No medication activity recorded');
  assert.equal(activeConsultations().length, 0);
+ assert.equal(medicationState().plans.length, 0);
  assert.equal(summary('panel').hidden, true);
  console.log('Passed confirmed demo reset and empty-state checks.');
 }
