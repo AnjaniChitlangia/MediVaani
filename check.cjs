@@ -4,6 +4,8 @@ const assert = require('node:assert/strict');
 const nodes = new Map();
 const node = () => ({
  focus(){this.focused=true}, children:[], dataset:{}, style:{}, attributes:{}, value:'', classList:{toggle(){}},
+ showModal(){this.open=true},
+ close(){this.open=false; this.onclose?.()},
  get lastElementChild(){return this.children.at(-1)},
  setAttribute(name, value){this.attributes[name]=value},
  toggleAttribute(name, enabled){
@@ -27,11 +29,22 @@ const consultationScript = fs.readFileSync(require('node:path').join(__dirname, 
 const summaryScript = fs.readFileSync(require('node:path').join(__dirname, 'consultation-summary.js'), 'utf8');
 const dashboardScript = fs.readFileSync(require('node:path').join(__dirname, 'doctor-dashboard.js'), 'utf8');
 const prescriptionScript = fs.readFileSync(require('node:path').join(__dirname, 'prescription-scanner.js'), 'utf8');
+const medicationScript = fs.readFileSync(require('node:path').join(__dirname, 'medication-reminders.js'), 'utf8');
+const phrasebookScript = fs.readFileSync(require('node:path').join(__dirname, 'emergency-phrasebook.js'), 'utf8');
+const html = fs.readFileSync(require('node:path').join(__dirname, 'index.html'), 'utf8');
+for (const [, key] of medicationScript.matchAll(/ui\('([^']+)'\)/g)){
+ assert.ok(html.includes('id="medication-' + key + '"'), 'Missing medication control: ' + key);
+}
+for (const [, key] of phrasebookScript.matchAll(/ui\('([^']+)'\)/g)){
+ assert.ok(html.includes('id="phrasebook-' + key + '"'), 'Missing phrasebook control: ' + key);
+}
 vm.runInNewContext(reportScript, context);
 vm.runInNewContext(consultationScript, context);
 vm.runInNewContext(summaryScript, context);
 vm.runInNewContext(dashboardScript, context);
 vm.runInNewContext(prescriptionScript, context);
+vm.runInNewContext(medicationScript, context);
+vm.runInNewContext(phrasebookScript, context);
 vm.runInNewContext(script,context);
 get('recent');
 get('rx').files=[{type:'image/png',name:'sample.png'}];
@@ -220,7 +233,8 @@ cards[10].onclick(); // Breathing difficulty is reported without changing emerge
 assert.equal(get('red').checked, false);
 get('red').checked = true;
 get('assessment').onsubmit({preventDefault(){}});
-assert.match(get('result').innerHTML, /tel:112/);
+assert.match(get('result').innerHTML, /dial 112 directly from your phone in India/);
+assert.match(get('result').innerHTML, /href="#emergency"/);
 console.log('Passed visual symptom selection, filtering, language, audio, body links, profile, save, reset and emergency checks.');
 
 const consult = name => get('consult-' + name);
@@ -610,9 +624,9 @@ assert.equal(samplePrescription.medications[0].patientId, samplePrescription.pat
 const oldTime = get('dose-time').value;
 rx('to-reminder').onclick();
 assert.equal(rx('handoff').hidden, false);
-assert.match(rx('handoff-status').textContent, /cannot provide a reminder schedule/);
+assert.match(rx('handoff-status').textContent, /enter any missing details manually/);
 assert.equal(get('dose-time').value, oldTime);
-assert.equal(vm.runInNewContext('timer', context), undefined);
+assert.equal(vm.runInNewContext('profiles[activeProfile].reminderState.plans.length', context), 0);
 navigate('hospital');
 assert.match(visibleText(dash('prescriptions')), /Fictional sample prescription.*Confirmed in demo/);
 dash('prescriptions').children[0].children.at(-1).onclick();
@@ -630,6 +644,202 @@ rx('records').value = manualId;
 rx('records').onchange();
 assert.equal(activePrescription().sourceText, 'Example source text [unreadable]');
 console.log('Passed prescription formats, validation, preview, simulated extraction, manual review, language, audio, profile isolation, dashboard and reminder handoff checks.');
+
+const med = key => get('medication-' + key);
+const medicationState = () => vm.runInNewContext('profiles[activeProfile].reminderState', context);
+const medicationSubmit = () => med('form').onsubmit({preventDefault(){}});
+const planAction = (index, action) => med('plans').children[index].children[2].children[action].onclick();
+const setSchedule = (name, dose, date, clock, frequency, end = '') => {
+ med('name').value = name;
+ med('dosage').value = dose;
+ med('date').value = date;
+ get('dose-time').value = clock;
+ med('frequency').value = frequency;
+ med('end').value = end;
+};
+const dateIn = days => {
+ const day = new Date();
+ day.setDate(day.getDate() + days);
+ return [day.getFullYear(), day.getMonth() + 1, day.getDate()].map(n => String(n).padStart(2,'0')).join('-');
+};
+navigate('plan');
+assert.ok(med('source').children.some(option => option.value === samplePrescription.medications[0].id));
+med('source').value = samplePrescription.medications[0].id;
+med('source').onchange();
+assert.equal(med('name').value, 'Example Tablet (placeholder)');
+assert.equal(med('dosage').value, 'One tablet');
+assert.equal(get('dose-time').value, '');
+assert.equal(med('frequency').value, '');
+assert.match(med('source-reference').textContent, /frequency: Not recorded/);
+med('date').value = dateIn(1);
+get('dose-time').value = '08:00';
+med('frequency').value = 'once';
+medicationSubmit();
+assert.equal(medicationState().plans.length, 0);
+med('confirm').checked = true;
+medicationSubmit();
+const linkedPlan = medicationState().plans[0];
+assert.equal(linkedPlan.prescriptionId, samplePrescription.id);
+assert.equal(linkedPlan.medicationId, samplePrescription.medications[0].id);
+assert.equal(linkedPlan.frequency, 'once');
+assert.match(visibleText(med('upcoming')), /Example Tablet/);
+
+setSchedule('Fictional second reminder','Recorded demo dose',dateIn(1),'09:00','daily');
+med('confirm').checked = true;
+medicationSubmit();
+assert.equal(medicationState().plans.length, 1);
+med('end').value = dateIn(3);
+medicationSubmit();
+assert.equal(medicationState().plans.length, 2);
+assert.equal(medicationState().plans[1].frequency, 'daily');
+planAction(1, 1);
+assert.equal(medicationState().plans[1].paused, true);
+assert.doesNotMatch(visibleText(med('upcoming')), /second reminder/);
+planAction(1, 1);
+assert.equal(medicationState().plans[1].paused, false);
+planAction(1, 0);
+get('dose-time').value = '10:00';
+get('dose-time').oninput();
+assert.equal(med('confirm').checked, false);
+med('confirm').checked = true;
+medicationSubmit();
+assert.equal(medicationState().plans[1].time, '10:00');
+assert.equal(medicationState().plans.length, 2);
+assert.equal(medicationState().doses.filter(dose => dose.planId === medicationState().plans[1].id).length, 1);
+
+planAction(0, 2);
+planAction(0, 2);
+assert.equal(medicationState().doses.filter(dose => dose.demonstration).length, 1);
+assert.match(med('notice').textContent, /Demo notification/);
+assert.equal(med('banner').hidden, false);
+const actualDemoRow = () => med('history').children.find(row => visibleText(row).includes('Demo dose'));
+const setDemoStatus = status => {
+ const picker = actualDemoRow().children[1];
+ picker.value = status;
+ picker.onchange();
+};
+setDemoStatus('Missed');
+navigate('hospital');
+assert.match(visibleText(dash('missed-patients')), /Patient 1.*2 recorded missed doses/);
+assert.match(get('alert').textContent, /marked missed/);
+setDemoStatus('Taken');
+assert.match(dash('adherence').textContent, /50%/);
+setDemoStatus('Skipped');
+assert.match(dash('adherence').textContent, /1 skipped/);
+setDemoStatus('Taken');
+assert.equal(medicationState().doses.filter(dose => dose.demonstration)[0].status, 'Taken');
+assert.match(visibleText(dash('scheduled')), /Example Tablet/);
+assert.match(visibleText(get('history')), /Taken.*Example Tablet.*Demo dose/);
+planAction(0, 3);
+med('cancel-delete').onclick();
+assert.equal(medicationState().plans.length, 2);
+planAction(0, 3);
+med('confirm-delete').onclick();
+assert.equal(medicationState().plans.length, 1);
+assert.ok(medicationState().doses.some(dose => dose.planId === linkedPlan.id && dose.status === 'Taken'));
+
+get('profile-select').value = '1';
+get('profile-select').onchange();
+assert.equal(medicationState().plans.length, 0);
+assert.equal(med('banner').hidden, true);
+assert.doesNotMatch(visibleText(med('plans')), /second reminder/);
+get('profile-select').value = '0';
+get('profile-select').onchange();
+assert.equal(medicationState().plans.length, 1);
+planAction(0, 2);
+for (const [locale, expected] of [['hi-IN','डेमो सूचना'], ['ta-IN','மாதிரி அறிவிப்பு'], ['kn-IN','ಮಾದರಿ ಸೂಚನೆ'], ['en-IN','Demo notification']]){
+ get('language').value = locale;
+ get('language').onchange();
+ assert.match(med('notice').textContent, new RegExp(expected));
+}
+context.window.speechSynthesis.getVoices = () => [];
+med('listen').onclick();
+assert.match(med('audio-status').textContent, /voice is unavailable/);
+context.window.speechSynthesis.getVoices = () => [{lang:'en-IN',localService:true}];
+med('listen').onclick();
+assert.match(spoken.text, /Fictional second reminder/);
+med('dismiss-banner').onclick();
+navigate('plan');
+assert.equal(med('banner').hidden, true);
+
+const currentClock = new Date();
+const localMinute = [currentClock.getHours(), currentClock.getMinutes()].map(n => String(n).padStart(2, '0')).join(':');
+setSchedule('Due now fixture', 'Recorded demo dose', dateIn(0), localMinute, 'once');
+med('confirm').checked = true;
+medicationSubmit();
+assert.match(med('notice').textContent, /Medication reminder.*Due now fixture/);
+assert.match(visibleText(med('overdue')), /Due now fixture/);
+assert.equal(medicationState().doses.filter(dose => dose.name === 'Due now fixture')[0].status, 'Pending');
+
+vm.runInNewContext(`(() => {
+ for (const [frequency,endDate,count] of [['daily','2027-01-03',3],['weekly','2027-01-15',3]]){
+   const plan = {id:'recurrence-test', name:'Fictional', dosage:'Mock', nextDate:'2027-01-01',
+     frequency, endDate, time:'08:15', effectiveAt:0};
+   const state = {doses:[]};
+   const testTime = new Date('2027-01-15T09:00').getTime();
+   reconcileReminderPlan(state,plan,testTime);
+   reconcileReminderPlan(state,plan,testTime);
+   if (state.doses.length !== count || state.doses.some(dose => new Date(dose.dueAt).getHours() !== 8)){
+     throw new Error('Unexpected local recurrence for ' + frequency);
+   }
+ }
+})()`, context);
+console.log('Passed reminder scheduling, prescription confirmation, local recurrence, status correction, multilingual audio, profile isolation and dashboard checks.');
+
+const phrase = key => get('phrasebook-' + key);
+assert.doesNotMatch(html, /tel:/);
+assert.match(html, /data-go="emergency" aria-label="Emergency information">Emergency · 112/);
+assert.match(html, /disabled>Emergency Calling — Currently Unavailable/);
+assert.match(phrase('emergency-message').textContent, /Emergency calling is currently unavailable through MediVaani\. In case of a medical emergency, please dial 112 directly from your phone in India\./);
+assert.equal(consult('emergency-message').textContent, phrase('emergency-message').textContent);
+assert.match(html, /data-phrasebook-context="consultation"/);
+assert.match(html, /data-phrasebook-context="patient"/);
+navigate('emergency');
+assert.equal(phrase('title').focused, true);
+assert.equal(phrase('list').children.length, 22);
+assert.equal(phrase('quick-actions').children.length, 5);
+phrase('demo').onclick();
+assert.equal(phrase('dialog').open, true);
+assert.equal(phrase('show-original').lang, 'ta-IN');
+assert.equal(phrase('show-translation').lang, 'hi-IN');
+assert.match(phrase('show-original').textContent, /மூச்சு/);
+assert.match(phrase('show-translation').textContent, /साँस/);
+phrase('close').onclick();
+assert.equal(phrase('demo').focused, true);
+phrase('swap').onclick();
+assert.equal(phrase('source').value, 'hi-IN');
+assert.equal(phrase('target').value, 'ta-IN');
+phrase('target').value = 'kn-IN';
+phrase('target').onchange();
+phrase('search').value = 'ಉಸಿರಾಡಲು';
+phrase('search').oninput();
+assert.equal(phrase('list').children.length, 1);
+assert.match(visibleText(phrase('list')), /ಉಸಿರಾಡಲು/);
+phrase('category').value = 'injury';
+phrase('category').onchange();
+assert.match(phrase('count').textContent, /No matching phrases/);
+phrase('search').value = '';
+phrase('search').oninput();
+assert.equal(phrase('list').children.length, 2);
+let savedSettings;
+context.localStorage.setItem = (key, value) => {savedSettings = [key, value];};
+phrase('list').children[0].children[3].children[2].onclick();
+assert.deepEqual(savedSettings, ['medivaani-emergency-phrase-ids', '["bleeding"]']);
+phrase('category').value = '';
+phrase('saved-only').checked = true;
+phrase('saved-only').onchange();
+assert.equal(phrase('list').children.length, 1);
+phrase('list').children[0].children[3].children[0].onclick();
+assert.equal(phrase('show-translation').lang, 'kn-IN');
+context.window.speechSynthesis.getVoices = () => [];
+phrase('show-listen').onclick();
+assert.match(phrase('show-audio').textContent, /No matching/);
+context.window.speechSynthesis.getVoices = () => [{lang:'kn-IN',localService:true}];
+phrase('show-listen').onclick();
+assert.equal(spoken.lang, 'kn-IN');
+phrase('close').onclick();
+context.localStorage.setItem = () => {};
+console.log('Passed phrasebook language pair, search, category, favorites, enlarged view, focus and speech fallback checks.');
 
 async function checkLocalMicrophone(){
  let speechInput;
@@ -676,6 +886,26 @@ async function checkLocalMicrophone(){
  assert.match(consult('mic-status').textContent, /permission denied/);
  console.log('Passed mocked on-device microphone, draft correction, permission denial and copy checks.');
 
+ let requested = 0;
+ const notifications = [];
+ context.window.Notification = class {
+   static permission = 'default';
+   static async requestPermission(){ requested++; this.permission = 'granted'; return 'granted'; }
+   constructor(title, options){notifications.push({title,options});}
+ };
+ assert.equal(requested, 0);
+ med('allow-notifications').checked = true;
+ await med('allow-notifications').onchange();
+ assert.equal(requested, 1);
+ planAction(0, 2);
+ assert.equal(notifications.length, 1);
+ assert.doesNotMatch(notifications[0].options.body, /Fictional second reminder/);
+ med('allow-notifications').checked = false;
+ await med('allow-notifications').onchange();
+ planAction(0, 2);
+ assert.equal(notifications.length, 1);
+ console.log('Passed opt-in browser notification and non-identifying notification content checks.');
+
  context.clearTimeout = () => {};
  navigate('hospital');
  dash('reset').onclick();
@@ -688,7 +918,60 @@ async function checkLocalMicrophone(){
  assert.equal(dash('legacy').hidden, true);
  assert.equal(dash('adherence').textContent, 'No medication activity recorded');
  assert.equal(activeConsultations().length, 0);
+ assert.equal(medicationState().plans.length, 0);
  assert.equal(summary('panel').hidden, true);
  console.log('Passed confirmed demo reset and empty-state checks.');
 }
-checkLocalMicrophone().catch(error => {console.error(error); process.exitCode=1;});
+async function checkPhrasebookWorker(){
+ const events = {};
+ const cached = new Map();
+ const deleted = [];
+ const origin = 'http://127.0.0.1:4173';
+ let claimed = false;
+ const workerContext = {
+   URL, Request,
+   self:{location:{origin}, clients:{async claim(){claimed = true;}}, addEventListener:(type, handler) => {events[type] = handler;}},
+   caches:{
+     async open(){return {async addAll(requests){requests.forEach(request => cached.set(request.url, 'asset:' + request.url));}};},
+     async keys(){return ['other-app','medivaani-public-shell-v1','medivaani-public-shell-v2'];},
+     async delete(key){deleted.push(key);},
+     async match(url){return cached.get(url);}
+   },
+   fetch:async () => {throw new Error('Network disabled');}
+ };
+ const workerSource = fs.readFileSync(require('node:path').join(__dirname, 'service-worker.js'), 'utf8');
+ vm.runInNewContext(workerSource, workerContext);
+ const lifecycle = (type, extras) => {
+   let promise;
+   events[type]({waitUntil:value => {promise = value;}, ...extras});
+   return promise;
+ };
+ await lifecycle('install');
+ assert.equal(cached.size, 8);
+ assert.notEqual(cached.get(origin + '/emergency-phrasebook.js'), undefined);
+ assert.equal(cached.has(origin + '/sample-prescription.png'), false);
+ await lifecycle('activate');
+ assert.equal(claimed, true);
+ assert.deepEqual(deleted, ['medivaani-public-shell-v1']);
+ const request = (url, method = 'GET', mode = 'same-origin') => {
+   let response;
+   events.fetch({request:{url,method,mode}, respondWith:value => {response = value;}});
+   return response;
+ };
+ assert.equal(await request(origin + '/index.html', 'GET', 'navigate'), 'asset:' + origin + '/');
+ assert.equal(await request(origin + '/emergency-phrasebook.js'), 'asset:' + origin + '/emergency-phrasebook.js');
+ assert.equal(request(origin + '/?profile=demo'), undefined);
+ assert.equal(request(origin + '/patient'), undefined);
+ assert.equal(request('blob:' + origin + '/prescription'), undefined);
+ assert.equal(request('https://example.com/emergency-phrasebook.js'), undefined);
+ assert.equal(request(origin + '/', 'POST'), undefined);
+ let ready;
+ const probe = () => lifecycle('message', {data:'medivaani-offline-ready',ports:[{postMessage:value => {ready = value;}}]});
+ await probe();
+ assert.equal(ready, true);
+ cached.delete(origin + '/emergency-phrasebook.js');
+ await probe();
+ assert.equal(ready, false);
+ console.log('Passed service worker install, offline cache replay, asset allowlist, activation and readiness checks.');
+}
+checkLocalMicrophone().then(checkPhrasebookWorker).catch(error => {console.error(error); process.exitCode=1;});

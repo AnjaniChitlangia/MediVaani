@@ -1,7 +1,8 @@
 function dashboardDoseStats(events){
  const taken = events.filter(event => event.status === 'Taken').length;
  const missed = events.filter(event => event.status === 'Missed').length;
- return {taken, missed, total:taken + missed, rate:taken + missed ? Math.round(100 * taken / (taken + missed)) : null};
+ const skipped = events.filter(event => event.status === 'Skipped').length;
+ return {taken, missed, skipped, total:taken + missed + skipped, rate:taken + missed ? Math.round(100 * taken / (taken + missed)) : null};
 }
 
 function initDoctorDashboard({get, profiles, activePatient, selectPatient, readIntake, regions, questionnaire,
@@ -57,6 +58,10 @@ function initDoctorDashboard({get, profiles, activePatient, selectPatient, readI
    for (const status of ['ended','pending','active']) ui(status).textContent = String(counts[status]);
    ui('upcoming').textContent = String(upcoming.length);
    ui('doses').textContent = String(doseStats.total);
+   const missedPatients = profiles.map(patient => ({patient, missed:dashboardDoseStats(medication(patient)).missed})).filter(item => item.missed);
+   ui('missed-follow-up').hidden = !missedPatients.length;
+   renderList(ui('missed-patients'), missedPatients.map(({patient,missed}) =>
+     patient.name + ' · ' + missed + ' recorded missed ' + (missed === 1 ? 'dose' : 'doses')), '');
    ui('upcoming-list').hidden = !upcoming.length;
    ui('upcoming-list').replaceChildren(...upcoming.sort((a, b) => a.followUp.date.localeCompare(b.followUp.date)).map(record => {
      const patient = profiles.find(item => item.id === record.patientId);
@@ -203,8 +208,15 @@ function initDoctorDashboard({get, profiles, activePatient, selectPatient, readI
    renderDashboardPrescriptions(patient, ui('prescriptions'), openPrescription);
    const events = medication(patient);
    const stats = dashboardDoseStats(events);
+   const {plans, upcoming, overdue} = medicationScheduleOverview(patient);
+   renderList(ui('scheduled'), plans.map(plan => plan.name + ' · ' + plan.dosage + ' · ' +
+     reminderFrequencies[plan.frequency] + (plan.paused ? ' · Paused' : '')), 'No medications scheduled.');
+   const doseLabel = dose => dose.name + ' · ' + timeText(dose.dueAt) + (dose.demonstration ? ' · Demo dose' : '');
+   renderList(ui('medication-upcoming'), upcoming.map(doseLabel), 'No upcoming reminders.');
+   renderList(ui('medication-overdue'), overdue.map(doseLabel), 'No overdue doses.');
    ui('adherence').textContent = stats.total
-     ? stats.rate + '% · ' + stats.taken + ' taken / ' + stats.total + ' recorded events (' + stats.missed + ' missed).'
+     ? (stats.rate === null ? 'Adherence unavailable' : stats.rate + '%') + ' · ' + stats.taken + ' taken / ' +
+       (stats.taken + stats.missed) + ' taken or missed (' + stats.missed + ' missed, ' + stats.skipped + ' skipped).'
      : 'No medication activity recorded';
    renderList(ui('activity'), activity(patient).map(event => timeText(event.time) + ' · ' + event.label), 'No activity recorded.');
  }
