@@ -4,6 +4,8 @@ const assert = require('node:assert/strict');
 const nodes = new Map();
 const node = () => ({
  focus(){this.focused=true}, children:[], dataset:{}, style:{}, attributes:{}, value:'', classList:{toggle(){}},
+ showModal(){this.open=true},
+ close(){this.open=false; this.onclose?.()},
  get lastElementChild(){return this.children.at(-1)},
  setAttribute(name, value){this.attributes[name]=value},
  toggleAttribute(name, enabled){
@@ -28,9 +30,13 @@ const summaryScript = fs.readFileSync(require('node:path').join(__dirname, 'cons
 const dashboardScript = fs.readFileSync(require('node:path').join(__dirname, 'doctor-dashboard.js'), 'utf8');
 const prescriptionScript = fs.readFileSync(require('node:path').join(__dirname, 'prescription-scanner.js'), 'utf8');
 const medicationScript = fs.readFileSync(require('node:path').join(__dirname, 'medication-reminders.js'), 'utf8');
+const phrasebookScript = fs.readFileSync(require('node:path').join(__dirname, 'emergency-phrasebook.js'), 'utf8');
 const html = fs.readFileSync(require('node:path').join(__dirname, 'index.html'), 'utf8');
 for (const [, key] of medicationScript.matchAll(/ui\('([^']+)'\)/g)){
  assert.ok(html.includes('id="medication-' + key + '"'), 'Missing medication control: ' + key);
+}
+for (const [, key] of phrasebookScript.matchAll(/ui\('([^']+)'\)/g)){
+ assert.ok(html.includes('id="phrasebook-' + key + '"'), 'Missing phrasebook control: ' + key);
 }
 vm.runInNewContext(reportScript, context);
 vm.runInNewContext(consultationScript, context);
@@ -38,6 +44,7 @@ vm.runInNewContext(summaryScript, context);
 vm.runInNewContext(dashboardScript, context);
 vm.runInNewContext(prescriptionScript, context);
 vm.runInNewContext(medicationScript, context);
+vm.runInNewContext(phrasebookScript, context);
 vm.runInNewContext(script,context);
 get('recent');
 get('rx').files=[{type:'image/png',name:'sample.png'}];
@@ -226,7 +233,8 @@ cards[10].onclick(); // Breathing difficulty is reported without changing emerge
 assert.equal(get('red').checked, false);
 get('red').checked = true;
 get('assessment').onsubmit({preventDefault(){}});
-assert.match(get('result').innerHTML, /tel:112/);
+assert.match(get('result').innerHTML, /dial 112 directly from your phone in India/);
+assert.match(get('result').innerHTML, /href="#emergency"/);
 console.log('Passed visual symptom selection, filtering, language, audio, body links, profile, save, reset and emergency checks.');
 
 const consult = name => get('consult-' + name);
@@ -778,6 +786,61 @@ vm.runInNewContext(`(() => {
 })()`, context);
 console.log('Passed reminder scheduling, prescription confirmation, local recurrence, status correction, multilingual audio, profile isolation and dashboard checks.');
 
+const phrase = key => get('phrasebook-' + key);
+assert.doesNotMatch(html, /tel:/);
+assert.match(html, /data-go="emergency" aria-label="Emergency information">Emergency · 112/);
+assert.match(html, /disabled>Emergency Calling — Currently Unavailable/);
+assert.match(phrase('emergency-message').textContent, /Emergency calling is currently unavailable through MediVaani\. In case of a medical emergency, please dial 112 directly from your phone in India\./);
+assert.equal(consult('emergency-message').textContent, phrase('emergency-message').textContent);
+assert.match(html, /data-phrasebook-context="consultation"/);
+assert.match(html, /data-phrasebook-context="patient"/);
+navigate('emergency');
+assert.equal(phrase('title').focused, true);
+assert.equal(phrase('list').children.length, 22);
+assert.equal(phrase('quick-actions').children.length, 5);
+phrase('demo').onclick();
+assert.equal(phrase('dialog').open, true);
+assert.equal(phrase('show-original').lang, 'ta-IN');
+assert.equal(phrase('show-translation').lang, 'hi-IN');
+assert.match(phrase('show-original').textContent, /மூச்சு/);
+assert.match(phrase('show-translation').textContent, /साँस/);
+phrase('close').onclick();
+assert.equal(phrase('demo').focused, true);
+phrase('swap').onclick();
+assert.equal(phrase('source').value, 'hi-IN');
+assert.equal(phrase('target').value, 'ta-IN');
+phrase('target').value = 'kn-IN';
+phrase('target').onchange();
+phrase('search').value = 'ಉಸಿರಾಡಲು';
+phrase('search').oninput();
+assert.equal(phrase('list').children.length, 1);
+assert.match(visibleText(phrase('list')), /ಉಸಿರಾಡಲು/);
+phrase('category').value = 'injury';
+phrase('category').onchange();
+assert.match(phrase('count').textContent, /No matching phrases/);
+phrase('search').value = '';
+phrase('search').oninput();
+assert.equal(phrase('list').children.length, 2);
+let savedSettings;
+context.localStorage.setItem = (key, value) => {savedSettings = [key, value];};
+phrase('list').children[0].children[3].children[2].onclick();
+assert.deepEqual(savedSettings, ['medivaani-emergency-phrase-ids', '["bleeding"]']);
+phrase('category').value = '';
+phrase('saved-only').checked = true;
+phrase('saved-only').onchange();
+assert.equal(phrase('list').children.length, 1);
+phrase('list').children[0].children[3].children[0].onclick();
+assert.equal(phrase('show-translation').lang, 'kn-IN');
+context.window.speechSynthesis.getVoices = () => [];
+phrase('show-listen').onclick();
+assert.match(phrase('show-audio').textContent, /No matching/);
+context.window.speechSynthesis.getVoices = () => [{lang:'kn-IN',localService:true}];
+phrase('show-listen').onclick();
+assert.equal(spoken.lang, 'kn-IN');
+phrase('close').onclick();
+context.localStorage.setItem = () => {};
+console.log('Passed phrasebook language pair, search, category, favorites, enlarged view, focus and speech fallback checks.');
+
 async function checkLocalMicrophone(){
  let speechInput;
  let clipboardText;
@@ -859,4 +922,56 @@ async function checkLocalMicrophone(){
  assert.equal(summary('panel').hidden, true);
  console.log('Passed confirmed demo reset and empty-state checks.');
 }
-checkLocalMicrophone().catch(error => {console.error(error); process.exitCode=1;});
+async function checkPhrasebookWorker(){
+ const events = {};
+ const cached = new Map();
+ const deleted = [];
+ const origin = 'http://127.0.0.1:4173';
+ let claimed = false;
+ const workerContext = {
+   URL, Request,
+   self:{location:{origin}, clients:{async claim(){claimed = true;}}, addEventListener:(type, handler) => {events[type] = handler;}},
+   caches:{
+     async open(){return {async addAll(requests){requests.forEach(request => cached.set(request.url, 'asset:' + request.url));}};},
+     async keys(){return ['other-app','medivaani-public-shell-v1','medivaani-public-shell-v2'];},
+     async delete(key){deleted.push(key);},
+     async match(url){return cached.get(url);}
+   },
+   fetch:async () => {throw new Error('Network disabled');}
+ };
+ const workerSource = fs.readFileSync(require('node:path').join(__dirname, 'service-worker.js'), 'utf8');
+ vm.runInNewContext(workerSource, workerContext);
+ const lifecycle = (type, extras) => {
+   let promise;
+   events[type]({waitUntil:value => {promise = value;}, ...extras});
+   return promise;
+ };
+ await lifecycle('install');
+ assert.equal(cached.size, 8);
+ assert.notEqual(cached.get(origin + '/emergency-phrasebook.js'), undefined);
+ assert.equal(cached.has(origin + '/sample-prescription.png'), false);
+ await lifecycle('activate');
+ assert.equal(claimed, true);
+ assert.deepEqual(deleted, ['medivaani-public-shell-v1']);
+ const request = (url, method = 'GET', mode = 'same-origin') => {
+   let response;
+   events.fetch({request:{url,method,mode}, respondWith:value => {response = value;}});
+   return response;
+ };
+ assert.equal(await request(origin + '/index.html', 'GET', 'navigate'), 'asset:' + origin + '/');
+ assert.equal(await request(origin + '/emergency-phrasebook.js'), 'asset:' + origin + '/emergency-phrasebook.js');
+ assert.equal(request(origin + '/?profile=demo'), undefined);
+ assert.equal(request(origin + '/patient'), undefined);
+ assert.equal(request('blob:' + origin + '/prescription'), undefined);
+ assert.equal(request('https://example.com/emergency-phrasebook.js'), undefined);
+ assert.equal(request(origin + '/', 'POST'), undefined);
+ let ready;
+ const probe = () => lifecycle('message', {data:'medivaani-offline-ready',ports:[{postMessage:value => {ready = value;}}]});
+ await probe();
+ assert.equal(ready, true);
+ cached.delete(origin + '/emergency-phrasebook.js');
+ await probe();
+ assert.equal(ready, false);
+ console.log('Passed service worker install, offline cache replay, asset allowlist, activation and readiness checks.');
+}
+checkLocalMicrophone().then(checkPhrasebookWorker).catch(error => {console.error(error); process.exitCode=1;});
