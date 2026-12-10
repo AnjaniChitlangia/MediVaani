@@ -3,7 +3,17 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const page = fs.readFileSync(path.join(__dirname, 'index.html'));
+const assets = new Map([
+  ...['/symptom-report.js', '/consultation.js', '/consultation-summary.js', '/doctor-dashboard.js', '/prescription-scanner.js']
+    .map(url => [url, 'text/javascript; charset=utf-8']),
+  ['/sample-prescription.png', 'image/png']
+].map(([url, type]) => [url, {type, content:fs.readFileSync(path.join(__dirname, url.slice(1)))}]));
 const server = http.createServer((request, response) => {
+  const asset = assets.get(request.url);
+  if (asset) {
+    response.writeHead(200, { 'Content-Type': asset.type }).end(asset.content);
+    return;
+  }
   if (!['/', '/index.html'].includes(request.url)) {
     response.writeHead(404).end();
     return;
